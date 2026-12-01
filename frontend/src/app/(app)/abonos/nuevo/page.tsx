@@ -158,7 +158,7 @@ function NuevoAbono() {
               value={ventaId ?? ""}
               onChange={(e) => setVentaId(Number(e.target.value) || null)}
             >
-              <option value="">Elegí la venta…</option>
+              <option value="">Elige la venta…</option>
               {ventas.map((v) => (
                 <option key={v.venta_id} value={v.venta_id}>
                   {v.cliente} — {v.producto ?? v.codigo} — debe {usd(v.saldo_usd)}
@@ -287,7 +287,7 @@ function NuevoAbono() {
 
           <Campo
             etiqueta="Notas"
-            ayuda="Opcional. Si estás volviendo a cargar un abono que reversaste porque iba a otro cliente, dejá la referencia vacía y anotala aquí: el original reversado ya la tiene."
+            ayuda="Opcional. Si estás volviendo a cargar un abono que reversaste porque iba a otro cliente, deja la referencia vacía y anótala aquí: el original reversado ya la tiene."
           >
             <Input
               value={notas}
@@ -316,7 +316,7 @@ function NuevoAbono() {
         <Tarjeta className="lg:sticky lg:top-6 lg:self-start">
           <p className="mb-3 text-sm font-medium">Cómo se aplica</p>
           {!venta ? (
-            <p className="text-sm text-texto-suave">Elegí una venta.</p>
+            <p className="text-sm text-texto-suave">Elige una venta.</p>
           ) : (
             <dl className="space-y-2 text-sm">
               <Fila etiqueta="Venta">

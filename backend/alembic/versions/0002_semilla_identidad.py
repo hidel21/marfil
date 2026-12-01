@@ -2,15 +2,16 @@
 
 Datos, no estructura. Lo que entra:
 
- 1. **Un solo usuario: Hidelberg, el superadmin.** Los otros dos socios existen como
-    filas de `socios` (para el reparto de utilidad) pero **sin cuenta**: Hidelberg les
-    crea el perfil desde la app y ellos cambian la contrasena al entrar. Es lo que
-    pidio el dueno, y es mejor que sembrar tres cuentas: no hay direcciones de correo
-    inventadas ni cuentas que nadie reclama.
+ 1. **Un solo usuario: Ariana Valbuena, la duena y unica socia.** Nace con un correo
+    provisional (`app.core.identidad.ADMIN_PROVISIONAL_EMAIL`) y el hash bloqueado: nadie
+    puede entrar con ella hasta el primer arranque, cuando `python -m app.cli
+    inicializar-admin` le pone el correo real (`ADMIN_EMAIL`) y la contrasena inicial
+    (`ADMIN_INITIAL_PASSWORD`) en una sola transaccion. Sembrar una contrasena conocida
+    seria peor que no sembrar ninguna.
 
-    Se siembra con el hash bloqueado, asi que ni siquiera Hidelberg puede entrar hasta
-    fijar su contrasena con `python -m app.cli establecer-password`. Sembrar una
-    contrasena conocida seria peor que no sembrar ninguna.
+    Esta revision es la de Marfil adaptada en la rama `zafiro` **antes** del primer
+    despliegue de Zafiro Shop. Por eso la misma revision `0002` tiene contenido distinto
+    en cada rama: nunca hay que intercambiar bases entre ellas.
 
  2. **Los parametros de precio**, versionados con vigencia desde 2026-06-01 (la
     primera venta del libro es del 19/06). Los cuatro primeros salen de la hoja
@@ -41,6 +42,7 @@ import sqlalchemy as sa
 import yaml
 
 from alembic import op
+from app.core.identidad import ADMIN_PROVISIONAL_EMAIL, NOMBRE_NEGOCIO, SOCIA_FUNDADORA
 from app.core.seguridad import HASH_BLOQUEADO
 
 revision: str = "0002"
@@ -67,8 +69,8 @@ PARAMETROS = (
         "Politica de precios del libro v2: +120 % sobre el COSTO cuando el cliente "
         "paga a tasa BCV. precio = costo x 2,20",
     ),
-    ("DESC_TEAM", "0.25", "Descuento del equipo sobre la lista de originales"),
-    ("DESC_REVENDEDOR", "0.15", "Descuento de revendedores sobre la lista de originales"),
+    ("DESC_TEAM", "0.25", "Descuento del equipo sobre el precio de lista"),
+    ("DESC_REVENDEDOR", "0.15", "Descuento de revendedoras sobre el precio de lista"),
     (
         "PLAZO_CREDITO_DIAS",
         "15",
@@ -113,7 +115,7 @@ CONFIGURACION = (
         "{{ datos_pago }}. Se siembra VACIA a proposito: mientras falte un campo, "
         "generar un recordatorio falla. Nunca escribir estos datos en una plantilla.",
     ),
-    ("nombre_negocio", {"valor": "Sistema Marfil"}, False, "Nombre que aparece en los mensajes"),
+    ("nombre_negocio", {"valor": NOMBRE_NEGOCIO}, False, "Nombre que aparece en los mensajes"),
     (
         "proveedor_notificaciones",
         {"valor": "whatsapp_manual"},
@@ -124,14 +126,15 @@ CONFIGURACION = (
     ("zona_horaria", {"valor": "America/Caracas"}, False, "Zona para vencimientos y jobs"),
 )
 
-#: Los tres socios, para el reparto de utilidad. Se siembran solo si la tabla esta
-#: vacia. **Tener una fila en `socios` no es tener una cuenta**: los perfiles los crea
-#: el superadmin desde la app, con las direcciones reales de cada uno.
-SOCIOS_FUNDADORES = ("Gregory", "Hidelberg", "Gregor")
+#: Zafiro Shop tiene una sola duena, que es la unica socia. Se siembra solo si la
+#: tabla esta vacia. Los demas perfiles (vendedoras, por ejemplo) los crea ella desde
+#: la app, con sus direcciones reales.
+SOCIOS_FUNDADORES = (SOCIA_FUNDADORA,)
 
-#: El superadmin. Es el unico usuario que crea la migracion.
-SUPERADMIN_NOMBRE = "Hidelberg"
-SUPERADMIN_EMAIL = "hm@intelli-next.com"
+#: La administradora. Es el unico usuario que crea la migracion, con un correo
+#: provisional: el real llega por `ADMIN_EMAIL` en el primer arranque (app/cli.py).
+SUPERADMIN_NOMBRE = SOCIA_FUNDADORA
+SUPERADMIN_EMAIL = ADMIN_PROVISIONAL_EMAIL
 
 
 def upgrade() -> None:
@@ -150,8 +153,7 @@ def upgrade() -> None:
                 {"n": nombre},
             )
 
-    # Solo el superadmin. Los demas socios quedan como filas de `socios` sin cuenta:
-    # el reparto de utilidad no necesita un login, y las cuentas las crea Hidelberg.
+    # Solo la administradora, vinculada a su fila de socia por el nombre.
     usuario_id = conexion.execute(
         sa.text(
             "INSERT INTO usuarios (email, nombre, password_hash, rol, "

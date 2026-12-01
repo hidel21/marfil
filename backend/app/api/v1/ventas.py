@@ -92,7 +92,7 @@ def cotizar(datos: VentaEntrada, db: SesionDb, actual: AdminOVendedor):
     """Evalúa la venta sin escribir. El frontend lo llama en cada cambio.
 
     Devuelve, por línea: el precio de política del nivel declarado, el del otro nivel
-    (para poder ofrecer "cambiá el nivel" como salida), la desviación, el stock
+    (para poder ofrecer "cambia el nivel" como salida), la desviación, el stock
     resultante y las advertencias con su sugerencia.
     """
     c = svc.cotizar(db, _a_entrada(datos, actual.id), es_admin=actual.es_admin)

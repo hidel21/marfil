@@ -16,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from app.core.identidad import ADMIN_PROVISIONAL_EMAIL, SOCIA_FUNDADORA
 from app.core.seguridad import hashear_password
 
 pytestmark = pytest.mark.usefixtures("engine_api")
@@ -41,9 +42,9 @@ def admin(engine_api):
                 "UPDATE usuarios SET password_hash = :h, debe_cambiar_password = FALSE "
                 "WHERE email = :e"
             ),
-            {"h": hashear_password(CLAVE), "e": "hm@intelli-next.com"},
+            {"h": hashear_password(CLAVE), "e": ADMIN_PROVISIONAL_EMAIL},
         )
-    return "hm@intelli-next.com"
+    return ADMIN_PROVISIONAL_EMAIL
 
 
 @pytest.fixture
@@ -76,7 +77,7 @@ def test_clave_incorrecta_no_dice_cual_de_las_dos_falla(cliente_api, admin):
         "/api/v1/auth/login", json={"email": admin, "password": "incorrecta"}
     ).json()
     b = cliente_api.post(
-        "/api/v1/auth/login", json={"email": "nadie@marfil.test", "password": "x"}
+        "/api/v1/auth/login", json={"email": "nadie@zafiro.test", "password": "x"}
     ).json()
     assert a["mensaje"] == b["mensaje"]
     assert a["codigo"] == "NO_AUTENTICADO"
@@ -94,12 +95,12 @@ def test_un_usuario_sin_password_recibe_una_explicacion_util(cliente_api, engine
         c.execute(
             text(
                 "INSERT INTO usuarios (email, nombre, password_hash, rol) "
-                "VALUES ('bloqueado@marfil.test', 'Bloqueado', '!bloqueado', 'vendedor') "
+                "VALUES ('bloqueado@zafiro.test', 'Bloqueado', '!bloqueado', 'vendedor') "
                 "ON CONFLICT (email) DO NOTHING"
             )
         )
     r = cliente_api.post(
-        "/api/v1/auth/login", json={"email": "bloqueado@marfil.test", "password": "x"}
+        "/api/v1/auth/login", json={"email": "bloqueado@zafiro.test", "password": "x"}
     )
     assert r.json()["codigo"] == "USUARIO_SIN_PASSWORD"
     assert "establecer-password" in r.json()["sugerencia"]
@@ -109,7 +110,7 @@ def test_el_refresh_token_no_viaja_en_el_cuerpo(cliente_api, admin):
     """Va en una cookie HttpOnly: ningún script del navegador lo puede leer."""
     r = cliente_api.post("/api/v1/auth/login", json={"email": admin, "password": CLAVE})
     assert "refresh_token" not in r.json()
-    assert "marfil_refresh" in r.cookies
+    assert "zafiro_refresh" in r.cookies
 
 
 # ------------------------------------------------- el contrato del dinero
@@ -304,19 +305,19 @@ def test_los_datos_de_pago_validan_formato_real(cliente_api, token):
             "telefono": "04121234567",
         },
         {
-            "titular": "Gregory Marfil",
+            "titular": "Ariana Valbuena",
             "codigo_banco": "9999",
             "documento": "V-12345678",
             "telefono": "04121234567",
         },
         {
-            "titular": "Gregory Marfil",
+            "titular": "Ariana Valbuena",
             "codigo_banco": "0191",
             "documento": "V-XX.XXX.XXX",
             "telefono": "04121234567",
         },
         {
-            "titular": "Gregory Marfil",
+            "titular": "Ariana Valbuena",
             "codigo_banco": "0191",
             "documento": "V-12345678",
             "telefono": "02121234567",
@@ -332,7 +333,7 @@ def test_con_datos_de_pago_completos_se_desbloquea(cliente_api, token):
         "/api/v1/ajustes/pagos",
         headers=token,
         json={
-            "titular": "Gregory Marfil",
+            "titular": "Ariana Valbuena",
             "codigo_banco": "0191",
             "documento": "V-12345678",
             "telefono": "04121234567",
@@ -732,7 +733,7 @@ def test_el_recordatorio_lleva_el_numero_del_cliente(cliente_api, token, engine_
         "/api/v1/ajustes/pagos",
         headers=token,
         json={
-            "titular": "Gregory Marfil",
+            "titular": "Ariana Valbuena",
             "codigo_banco": "0191",
             "documento": "V-12345678",
             "telefono": "04121234567",
@@ -774,7 +775,7 @@ def test_un_cliente_sin_telefono_se_omite_con_motivo(cliente_api, token, engine_
         "/api/v1/ajustes/pagos",
         headers=token,
         json={
-            "titular": "Gregory Marfil",
+            "titular": "Ariana Valbuena",
             "codigo_banco": "0191",
             "documento": "V-12345678",
             "telefono": "04121234567",
@@ -799,7 +800,7 @@ def test_un_vendedor_no_ve_los_costos(cliente_api, engine_api):
         c.execute(
             text(
                 "INSERT INTO usuarios (email, nombre, password_hash, rol, "
-                "debe_cambiar_password) VALUES ('vend@marfil.test', 'Vendedora', :h, "
+                "debe_cambiar_password) VALUES ('vend@zafiro.test', 'Vendedora', :h, "
                 "'vendedor', FALSE)"
             ),
             {"h": hashear_password(CLAVE)},
@@ -807,7 +808,7 @@ def test_un_vendedor_no_ve_los_costos(cliente_api, engine_api):
     token_v = {
         "Authorization": "Bearer "
         + cliente_api.post(
-            "/api/v1/auth/login", json={"email": "vend@marfil.test", "password": CLAVE}
+            "/api/v1/auth/login", json={"email": "vend@zafiro.test", "password": CLAVE}
         ).json()["access_token"]
     }
     yo = cliente_api.get("/api/v1/auth/yo", headers=token_v).json()
@@ -823,7 +824,7 @@ def test_un_vendedor_no_entra_a_auditoria(cliente_api, engine_api):
         c.execute(
             text(
                 "INSERT INTO usuarios (email, nombre, password_hash, rol, "
-                "debe_cambiar_password) VALUES ('vend2@marfil.test', 'Vendedor 2', :h, "
+                "debe_cambiar_password) VALUES ('vend2@zafiro.test', 'Vendedor 2', :h, "
                 "'vendedor', FALSE) ON CONFLICT (email) DO NOTHING"
             ),
             {"h": hashear_password(CLAVE)},
@@ -831,7 +832,7 @@ def test_un_vendedor_no_entra_a_auditoria(cliente_api, engine_api):
     token_v = {
         "Authorization": "Bearer "
         + cliente_api.post(
-            "/api/v1/auth/login", json={"email": "vend2@marfil.test", "password": CLAVE}
+            "/api/v1/auth/login", json={"email": "vend2@zafiro.test", "password": CLAVE}
         ).json()["access_token"]
     }
     r = cliente_api.get("/api/v1/auditoria/calidad", headers=token_v)
@@ -876,7 +877,7 @@ def test_el_superadmin_crea_un_perfil_y_la_persona_elige_su_clave(cliente_api, t
     la persona elige la suya al entrar. Así la contraseña de otro nunca pasa por las
     manos de quien creó la cuenta, ni queda en un chat, ni en un log.
     """
-    email = f"vendedora.{uuid4().hex[:8]}@marfil.test"
+    email = f"vendedora.{uuid4().hex[:8]}@zafiro.test"
     r = cliente_api.post(
         "/api/v1/usuarios",
         headers=token,
@@ -910,7 +911,7 @@ def test_el_superadmin_crea_un_perfil_y_la_persona_elige_su_clave(cliente_api, t
 
 
 def test_un_codigo_de_activacion_sirve_una_sola_vez(cliente_api, token):
-    email = f"unavez.{uuid4().hex[:8]}@marfil.test"
+    email = f"unavez.{uuid4().hex[:8]}@zafiro.test"
     codigo = cliente_api.post(
         "/api/v1/usuarios",
         headers=token,
@@ -934,7 +935,7 @@ def test_un_afiliado_necesita_su_cliente(cliente_api, token):
         "/api/v1/usuarios",
         headers=token,
         json={
-            "email": f"afiliado.{uuid4().hex[:8]}@marfil.test",
+            "email": f"afiliado.{uuid4().hex[:8]}@zafiro.test",
             "nombre": "Afiliado Sin Cliente",
             "rol": "afiliado",
         },
@@ -946,15 +947,19 @@ def test_un_afiliado_necesita_su_cliente(cliente_api, token):
 def test_los_socios_sin_cuenta_son_la_lista_de_trabajo(cliente_api, token):
     pendientes = cliente_api.get("/api/v1/usuarios/socios-sin-cuenta", headers=token).json()
     nombres = {p["nombre"] for p in pendientes}
-    assert {"Gregor", "Gregory"} <= nombres, "los dos socios sin perfil aparecen"
+    assert SOCIA_FUNDADORA not in nombres, "la duena ya tiene su cuenta: no queda pendiente"
 
 
-def test_crear_un_socio_lo_liga_a_su_reparto(cliente_api, token):
+def test_crear_un_socio_lo_liga_a_su_reparto(cliente_api, token, engine_api):
     socios = cliente_api.get("/api/v1/usuarios/socios-sin-cuenta", headers=token).json()
     if not socios:
-        pytest.skip("no quedan socios sin cuenta")
+        # La semilla de Zafiro trae una sola socia, ya con cuenta: se agrega otra.
+        with engine_api.begin() as c:
+            c.execute(text("INSERT INTO socios (nombre) VALUES (:n)"),
+                      {"n": f"Socia {uuid4().hex[:6]}"})
+        socios = cliente_api.get("/api/v1/usuarios/socios-sin-cuenta", headers=token).json()
     socio = socios[0]
-    email = f"socio.{uuid4().hex[:8]}@marfil.test"
+    email = f"socio.{uuid4().hex[:8]}@zafiro.test"
     r = cliente_api.post(
         "/api/v1/usuarios",
         headers=token,
@@ -972,7 +977,7 @@ def test_crear_un_socio_lo_liga_a_su_reparto(cliente_api, token):
 
 def test_desactivar_una_cuenta_le_cierra_las_sesiones(cliente_api, token):
     """Sin esto, un token ya emitido seguiría valiendo media hora más."""
-    email = f"despedido.{uuid4().hex[:8]}@marfil.test"
+    email = f"despedido.{uuid4().hex[:8]}@zafiro.test"
     creado = cliente_api.post(
         "/api/v1/usuarios",
         headers=token,
@@ -1017,7 +1022,7 @@ def test_un_vendedor_no_puede_crear_usuarios(cliente_api, engine_api):
         c.execute(
             text(
                 "INSERT INTO usuarios (email, nombre, password_hash, rol, "
-                "debe_cambiar_password) VALUES ('vend3@marfil.test', 'Vendedor 3', :h, "
+                "debe_cambiar_password) VALUES ('vend3@zafiro.test', 'Vendedor 3', :h, "
                 "'vendedor', FALSE) ON CONFLICT (email) DO NOTHING"
             ),
             {"h": hashear_password(CLAVE)},
@@ -1025,13 +1030,13 @@ def test_un_vendedor_no_puede_crear_usuarios(cliente_api, engine_api):
     token_v = {
         "Authorization": "Bearer "
         + cliente_api.post(
-            "/api/v1/auth/login", json={"email": "vend3@marfil.test", "password": CLAVE}
+            "/api/v1/auth/login", json={"email": "vend3@zafiro.test", "password": CLAVE}
         ).json()["access_token"]
     }
     r = cliente_api.post(
         "/api/v1/usuarios",
         headers=token_v,
-        json={"email": "x@marfil.test", "nombre": "X", "rol": "vendedor"},
+        json={"email": "x@zafiro.test", "nombre": "X", "rol": "vendedor"},
     )
     assert r.status_code == 403
 
@@ -1177,45 +1182,16 @@ def test_un_producto_descatalogado_no_se_ofrece_al_vender(cliente_api, token, en
     assert producto in [p["producto_id"] for p in con_todos], "se puede ver para reactivarlo"
 
 
-# ------------------------------------------------------ importar Excel por HTTP
-def test_importar_el_excel_plan_y_despues_aplicar(cliente_api, token, tmp_path):
-    """El pipeline de la app: el plan no escribe, aplicar si, y repetir se rechaza."""
-    from tests.test_etl import _libro, _venta
-
-    sufijo = uuid4().hex[:6]
-    ruta = _libro(tmp_path, ventas=[_venta("V-001", f"Cliente Excel {sufijo}", "Cloud", 30,
-                                           date(2026, 7, 1))])
-
-    def subir(modo: str):
-        with ruta.open("rb") as f:
-            return cliente_api.post(
-                f"/api/v1/importaciones/excel?modo={modo}",
-                headers=token,
-                files={"archivo": ("libro.xlsx", f, "application/octet-stream")},
-            )
-
-    plan = subir("plan")
-    assert plan.status_code == 200, plan.text
-    assert plan.json()["resumen"]["ventas"] == {"crear": 1}
-    assert "Plan de importación" in plan.json()["reporte_md"]
-
-    hecho = subir("aplicar")
-    assert hecho.status_code == 200, hecho.text
-    assert "V-001" in hecho.json()["creados"]
-
-    assert subir("aplicar").status_code == 409, "el mismo archivo no se aplica dos veces"
-    historial = cliente_api.get("/api/v1/importaciones", headers=token).json()
-    assert historial[0]["enlaces"] >= 1
-
-
-def test_importar_algo_que_no_es_un_excel_se_rechaza(cliente_api, token):
+# ----------------------------------------------- el importador de Marfil no existe
+def test_el_importador_del_excel_de_marfil_no_esta_expuesto(cliente_api, token):
+    """Ese libro es de otra empresa: el endpoint no se registra en Zafiro Shop."""
     r = cliente_api.post(
-        "/api/v1/importaciones/excel?modo=plan",
+        "/api/v1/importaciones/excel",
         headers=token,
-        files={"archivo": ("nota.txt", b"hola", "text/plain")},
+        files={"archivo": ("libro.xlsx", b"PK\x03\x04", "application/octet-stream")},
     )
-    assert r.status_code == 422
-    assert r.json()["codigo"] == "ARCHIVO_INVALIDO"
+    assert r.status_code in (404, 405)
+    assert cliente_api.get("/api/v1/importaciones", headers=token).status_code == 404
 
 
 def test_un_reverso_puede_caer_en_la_fecha_del_abono_original(cliente_api, token, engine_api):
@@ -1566,3 +1542,252 @@ def test_un_reverso_descuenta_de_lo_cobrado_y_no_infla_las_salidas(cliente_api, 
     despues = _caja(cliente_api, token, desde=hoy, hasta=hoy)["periodo"]
     assert despues["entradas_usd"] == antes["entradas_usd"]
     assert despues["salidas_usd"] == antes["salidas_usd"]
+
+
+# ------------------------------------------------- variantes: talla, color, ...
+def _variante(cliente_api, token, base: str, **atributos) -> dict:
+    r = cliente_api.post(
+        "/api/v1/productos/alta-rapida",
+        headers=token,
+        json={"nombre": base, "costo_usd": "12", "linea": "Vestidos", "atributos": atributos},
+    )
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_dos_tallas_del_mismo_modelo_son_dos_productos_con_su_stock(
+    cliente_api, token, engine_api
+):
+    base = f"Vestido Lino {uuid4().hex[:6]}"
+    s = _variante(cliente_api, token, base, talla="s", color="verde esmeralda")
+    m = _variante(cliente_api, token, base, talla="M", color="Verde Esmeralda")
+    assert s["producto_id"] != m["producto_id"]
+    # La grafía sale del catálogo, y el orden de los atributos también.
+    assert s["nombre"] == f"{base} · S · Verde esmeralda"
+    assert m["nombre"] == f"{base} · M · Verde esmeralda"
+
+    for variante in (s, m):
+        r = cliente_api.post(
+            f"/api/v1/productos/{variante['producto_id']}/ajustar-stock",
+            headers=token,
+            json={"stock_nuevo": 3, "motivo": "Llegó la colección"},
+        )
+        assert r.status_code == 201, r.text
+
+    cliente, _ = _semilla_venta(engine_api)
+    r = cliente_api.post(
+        "/api/v1/ventas",
+        headers=token,
+        json={
+            "cliente_id": cliente,
+            "fecha": str(date.today()),
+            "moneda_cotizacion": "VES",
+            "lineas": [{"producto_id": s["producto_id"], "cantidad": 2,
+                        "precio_unitario_usd": "26.40"}],
+        },
+    )
+    assert r.status_code == 201, r.text
+    with engine_api.connect() as c:
+        stock = dict(c.execute(
+            text("SELECT id, stock FROM productos WHERE id IN (:s, :m)"),
+            {"s": s["producto_id"], "m": m["producto_id"]},
+        ).all())
+    assert stock == {s["producto_id"]: 1, m["producto_id"]: 3}, "la M no se toca"
+
+
+def test_la_misma_variante_tecleada_distinto_no_se_duplica(cliente_api, token):
+    base = f"Blusa Seda {uuid4().hex[:6]}"
+    primera = _variante(cliente_api, token, base, talla="L", color="Negro")
+    segunda = _variante(cliente_api, token, f"  {base}  ", talla=" l ", color="NEGRO")
+    assert segunda["ya_existia"] is True
+    assert segunda["producto_id"] == primera["producto_id"]
+
+
+def test_una_variante_vendida_no_cambia_de_talla(cliente_api, token, engine_api):
+    v = _variante(cliente_api, token, f"Falda {uuid4().hex[:6]}", talla="S")
+    cliente_api.post(f"/api/v1/productos/{v['producto_id']}/ajustar-stock", headers=token,
+                     json={"stock_nuevo": 1, "motivo": "Inventario inicial"})
+    r = cliente_api.put(f"/api/v1/productos/{v['producto_id']}", headers=token,
+                        json={"atributos": {"talla": "M"}})
+    assert r.status_code == 409
+    assert r.json()["codigo"] == "ATRIBUTOS_CON_MOVIMIENTOS"
+    # El modelo sí se puede renombrar: la talla sigue siendo la misma prenda.
+    r = cliente_api.put(f"/api/v1/productos/{v['producto_id']}", headers=token,
+                        json={"nombre_base": "Falda Plisada " + uuid4().hex[:4]})
+    assert r.status_code == 200, r.text
+
+
+def test_el_catalogo_de_atributos_se_amplia_sin_migraciones(cliente_api, token):
+    nombre = f"Material {uuid4().hex[:4]}"
+    r = cliente_api.post("/api/v1/atributos", headers=token,
+                         json={"nombre": nombre, "valores": ["Lino", "lino", "Seda"]})
+    assert r.status_code == 201, r.text
+    catalogo = cliente_api.get("/api/v1/atributos", headers=token).json()
+    nuevo = next(a for a in catalogo if a["nombre"] == nombre)
+    assert nuevo["valores"] == ["Lino", "Seda"], "sin duplicados por mayúsculas"
+    assert [a["clave"] for a in catalogo][:2] == ["talla", "color"]
+
+    v = _variante(cliente_api, token, f"Pantalón {uuid4().hex[:6]}", talla="M",
+                  **{nuevo["clave"]: "seda"})
+    assert v["nombre"].endswith(" · M · Seda")
+
+    r = cliente_api.post("/api/v1/productos/alta-rapida", headers=token,
+                         json={"nombre": "Top", "atributos": {"inventado": "x"}})
+    assert r.status_code == 422
+    assert r.json()["codigo"] == "ATRIBUTO_DESCONOCIDO"
+
+
+def test_sin_capital_cargado_el_reparto_es_en_partes_iguales(cliente_api, token, engine_api):
+    """Con una sola socia eso es el 100 %: antes daba 0 %, como si no le tocara nada."""
+    with engine_api.connect() as c:
+        capital = c.execute(text("SELECT COALESCE(sum(capital_invertido), 0) FROM socios"))
+        if capital.scalar_one():
+            pytest.skip("otro test cargó capital en esta base")
+    d = cliente_api.get("/api/v1/finanzas/socios", headers=token).json()
+    partes = [Decimal(s["participacion"]) for s in d["items"]]
+    assert all(abs(p - Decimal(1) / len(partes)) < Decimal("0.0001") for p in partes)
+    assert abs(sum(partes) - 1) < Decimal("0.0001")
+
+
+# ------------------------------------------------ la administradora del arranque
+def test_inicializar_admin_activa_la_cuenta_una_sola_vez(cliente_api, engine_api, monkeypatch):
+    from app import cli
+    from app.config import obtener_settings
+    from app.core.seguridad import HASH_BLOQUEADO
+    from app.db import session as sesion_db
+
+    monkeypatch.setenv("DATABASE_URL", str(engine_api.url.render_as_string(hide_password=False)))
+    obtener_settings.cache_clear()
+    monkeypatch.setattr(sesion_db, "_engine", None)
+    monkeypatch.setattr(sesion_db, "_SessionLocal", None)
+    correo = f"ariana.{uuid4().hex[:6]}@zafiro-shop.example"
+    monkeypatch.setenv("ADMIN_EMAIL", correo.upper())
+    monkeypatch.setenv("ADMIN_NOMBRE", "Ariana V.")
+    monkeypatch.setenv("ADMIN_INITIAL_PASSWORD", CLAVE)
+
+    with engine_api.begin() as c:
+        c.execute(text("UPDATE usuarios SET password_hash = :h WHERE email = :e"),
+                  {"h": HASH_BLOQUEADO, "e": ADMIN_PROVISIONAL_EMAIL})
+    try:
+        assert cli._inicializar_admin() == 0
+        with engine_api.connect() as c:
+            cuenta = c.execute(
+                text("SELECT u.id, u.nombre, u.password_hash, s.nombre AS socia FROM usuarios u "
+                     "JOIN socios s ON s.usuario_id = u.id WHERE u.email = :e"),
+                {"e": correo},
+            ).one()
+        assert (cuenta.nombre, cuenta.socia) == ("Ariana V.", "Ariana V."), "sigue ligada"
+        r = cliente_api.post("/api/v1/auth/login", json={"email": correo, "password": CLAVE})
+        assert r.status_code == 200, r.text
+        assert r.json()["debe_cambiar_password"] is True, "la clave inicial vive en Render"
+
+        # Un reinicio no pisa nada, y una variable vieja o inválida no impide arrancar.
+        monkeypatch.setenv("ADMIN_INITIAL_PASSWORD", "x")
+        assert cli._inicializar_admin() == 0
+        with engine_api.connect() as c:
+            hash_despues = c.execute(text("SELECT password_hash FROM usuarios WHERE id = :i"),
+                                     {"i": cuenta.id}).scalar_one()
+        assert hash_despues == cuenta.password_hash
+    finally:
+        # El resto de los tests entra con la cuenta provisional.
+        with engine_api.begin() as c:
+            c.execute(text("UPDATE usuarios SET email = :p, nombre = :n WHERE email = :e"),
+                      {"p": ADMIN_PROVISIONAL_EMAIL, "n": SOCIA_FUNDADORA, "e": correo})
+            c.execute(text("UPDATE socios SET nombre = :n WHERE nombre = 'Ariana V.'"),
+                      {"n": SOCIA_FUNDADORA})
+        obtener_settings.cache_clear()
+
+
+def test_sin_variables_una_administradora_pendiente_hace_fallar_el_arranque(
+    engine_api, monkeypatch
+):
+    """Mejor un despliegue en rojo que uno sano en el que nadie puede entrar."""
+    from app import cli
+    from app.config import obtener_settings
+    from app.core.seguridad import HASH_BLOQUEADO
+    from app.db import session as sesion_db
+
+    monkeypatch.setenv("DATABASE_URL", str(engine_api.url.render_as_string(hide_password=False)))
+    obtener_settings.cache_clear()
+    monkeypatch.setattr(sesion_db, "_engine", None)
+    monkeypatch.setattr(sesion_db, "_SessionLocal", None)
+    monkeypatch.delenv("ADMIN_INITIAL_PASSWORD", raising=False)
+    monkeypatch.delenv("ADMIN_EMAIL", raising=False)
+    with engine_api.begin() as c:
+        anterior = c.execute(text("SELECT password_hash FROM usuarios WHERE email = :e"),
+                             {"e": ADMIN_PROVISIONAL_EMAIL}).scalar_one()
+        c.execute(text("UPDATE usuarios SET password_hash = :h WHERE email = :e"),
+                  {"h": HASH_BLOQUEADO, "e": ADMIN_PROVISIONAL_EMAIL})
+    try:
+        assert cli._inicializar_admin() == 1
+    finally:
+        with engine_api.begin() as c:
+            c.execute(text("UPDATE usuarios SET password_hash = :h WHERE email = :e"),
+                      {"h": anterior, "e": ADMIN_PROVISIONAL_EMAIL})
+        obtener_settings.cache_clear()
+
+
+def test_dos_variantes_distintas_que_normalizan_igual_no_se_confunden(cliente_api, token):
+    """«Top · S · Negro» y «Tops · Negro» dan la misma clave y son prendas distintas."""
+    u = uuid4().hex[:6]
+    _variante(cliente_api, token, f"Top{u}", talla="S", color="Negro")
+    r = cliente_api.post("/api/v1/productos/alta-rapida", headers=token,
+                         json={"nombre": f"Top{u}s", "atributos": {"color": "Negro"}})
+    assert r.status_code == 409, r.text
+    assert r.json()["codigo"] == "NOMBRE_AMBIGUO"
+
+
+def test_un_valor_con_signos_no_se_confunde_con_el_sugerido(cliente_api, token):
+    v = _variante(cliente_api, token, f"Body {uuid4().hex[:6]}", talla="m+")
+    assert v["nombre"].endswith(" · m+"), "M+ no es la M del catálogo"
+
+
+def test_renombrar_una_variante_conserva_el_orden_de_sus_atributos(cliente_api, token):
+    v = _variante(cliente_api, token, f"Vestido {uuid4().hex[:6]}", talla="M", color="Negro")
+    nuevo = f"Vestido Nuevo {uuid4().hex[:6]}"
+    r = cliente_api.put(f"/api/v1/productos/{v['producto_id']}", headers=token,
+                        json={"nombre": nuevo})
+    assert r.status_code == 200, r.text
+    lista = cliente_api.get("/api/v1/productos", headers=token, params={"q": nuevo}).json()
+    assert [p["nombre"] for p in lista] == [f"{nuevo} · M · Negro"]
+
+
+def test_renombrar_una_prenda_sin_atributos_actualiza_su_modelo(cliente_api, token):
+    u = uuid4().hex[:6]
+    v = _variante(cliente_api, token, f"Blusa {u}")
+    cliente_api.put(f"/api/v1/productos/{v['producto_id']}", headers=token,
+                    json={"nombre": f"Camisa {u}"})
+    r = cliente_api.put(f"/api/v1/productos/{v['producto_id']}", headers=token,
+                        json={"atributos": {"talla": "M"}})
+    assert r.status_code == 200, r.text
+    lista = cliente_api.get("/api/v1/productos", headers=token, params={"q": f"Camisa {u}"}).json()
+    assert [p["nombre"] for p in lista] == [f"Camisa {u} · M"]
+
+
+def test_cambiar_el_orden_del_catalogo_no_duplica_una_variante(cliente_api, token):
+    catalogo = cliente_api.get("/api/v1/atributos", headers=token).json()
+    color = next(a for a in catalogo if a["clave"] == "color")
+    v = _variante(cliente_api, token, f"Saco {uuid4().hex[:6]}", talla="S", color="Negro")
+    base = v["nombre"].split(" · ")[0]
+    try:
+        cliente_api.put(f"/api/v1/atributos/{color['id']}", headers=token, json={"orden": 0})
+        otra = _variante(cliente_api, token, base, talla="S", color="Negro")
+        assert otra["ya_existia"] is True and otra["producto_id"] == v["producto_id"]
+    finally:
+        cliente_api.put(f"/api/v1/atributos/{color['id']}", headers=token,
+                        json={"orden": color["orden"]})
+
+
+def test_un_nombre_compuesto_demasiado_largo_es_un_422_y_no_un_500(cliente_api, token):
+    r = cliente_api.post("/api/v1/productos/alta-rapida", headers=token, json={
+        "nombre": "V" * 150, "atributos": {"talla": "T" * 30, "color": "C" * 30}})
+    assert r.status_code == 422, r.text
+    assert r.json()["codigo"] == "NOMBRE_DEMASIADO_LARGO"
+
+
+def test_un_atributo_no_acepta_valores_nulos(cliente_api, token):
+    catalogo = cliente_api.get("/api/v1/atributos", headers=token).json()
+    r = cliente_api.put(f"/api/v1/atributos/{catalogo[0]['id']}", headers=token,
+                        json={"valores": None})
+    assert r.status_code == 422
+    assert r.json()["codigo"] == "VALOR_NULO"

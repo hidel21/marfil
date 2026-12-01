@@ -24,7 +24,7 @@ from app.services import auth as svc
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-NOMBRE_COOKIE = "marfil_refresh"
+NOMBRE_COOKIE = "zafiro_refresh"
 
 
 def _poner_cookie(respuesta: Response, token: str) -> None:
@@ -66,11 +66,11 @@ def refresh(
     request: Request,
     respuesta: Response,
     db: SesionDb,
-    marfil_refresh: Annotated[str | None, Cookie()] = None,
+    zafiro_refresh: Annotated[str | None, Cookie()] = None,
 ):
     sesion = svc.refrescar(
         db,
-        marfil_refresh or "",
+        zafiro_refresh or "",
         ip=ip_valida(request.client.host if request.client else None),
         user_agent=request.headers.get("user-agent"),
     )
@@ -90,9 +90,9 @@ def refresh(
 def logout(
     respuesta: Response,
     db: SesionDb,
-    marfil_refresh: Annotated[str | None, Cookie()] = None,
+    zafiro_refresh: Annotated[str | None, Cookie()] = None,
 ):
-    svc.cerrar_sesion(db, marfil_refresh)
+    svc.cerrar_sesion(db, zafiro_refresh)
     db.commit()
     respuesta.delete_cookie(NOMBRE_COOKIE, path="/api/v1/auth")
 

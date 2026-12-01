@@ -197,7 +197,7 @@ export default function Cobranza() {
       ) : filas.length === 0 ? (
         <Vacio
           titulo="Nadie debe nada en este filtro"
-          detalle="Probá con otro tramo de antigüedad."
+          detalle="Prueba con otro tramo de antigüedad."
         />
       ) : (
         <Tabla>
@@ -557,7 +557,7 @@ function AbonosDeVenta({ ventaId }: { ventaId: number }) {
           />
           <span>
             Fue un error de carga (monto o cliente equivocado): el reverso va en la fecha del
-            abono, así ese mes y la caja quedan como fueron. Desmarcalo si es una devolución
+            abono, así ese mes y la caja quedan como fueron. Desmárcalo si es una devolución
             hecha hoy.
           </span>
         </label>

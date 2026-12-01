@@ -14,17 +14,18 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
+from app.core.identidad import ADMIN_PROVISIONAL_EMAIL, SOCIA_FUNDADORA
 from app.core.normalizacion import clave_nombre
 
 pytestmark = pytest.mark.usefixtures("engine")
 
 
 # ------------------------------------------------------------------- 0002 semilla
-def test_se_siembra_un_solo_usuario_el_superadmin(conn):
-    """Los otros dos socios existen para el reparto, pero sin cuenta.
+def test_se_siembra_un_solo_usuario_la_administradora(conn):
+    """La duena es la unica socia y la unica cuenta: nace con un correo provisional.
 
-    Sembrar tres cuentas obligaba a inventar dos direcciones de correo y dejaba dos
-    perfiles que nadie reclama. Los crea el superadmin, con las direcciones reales.
+    El correo real llega en el primer arranque (`inicializar-admin`); las demas cuentas
+    las crea ella desde la app, con direcciones reales.
     """
     filas = conn.execute(
         text(
@@ -32,9 +33,9 @@ def test_se_siembra_un_solo_usuario_el_superadmin(conn):
             "FROM usuarios u LEFT JOIN socios s ON s.usuario_id = u.id ORDER BY u.nombre"
         )
     ).all()
-    assert [f.nombre for f in filas] == ["Hidelberg"]
-    assert filas[0].email == "hm@intelli-next.com"
-    assert filas[0].ligado, "queda ligado a su fila de reparto de utilidad"
+    assert [f.nombre for f in filas] == [SOCIA_FUNDADORA]
+    assert filas[0].email == ADMIN_PROVISIONAL_EMAIL
+    assert filas[0].ligado, "queda ligada a su fila de reparto de utilidad"
 
 
 def test_los_socios_sin_cuenta_quedan_listados(conn):
@@ -44,7 +45,7 @@ def test_los_socios_sin_cuenta_quedan_listados(conn):
         .scalars()
         .all()
     )
-    assert pendientes == ["Gregor", "Gregory"]
+    assert pendientes == [], "Zafiro Shop tiene una sola socia, y es la administradora"
 
 
 def test_el_superadmin_tampoco_puede_entrar_sin_fijar_su_clave(conn):

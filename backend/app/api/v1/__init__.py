@@ -1,10 +1,16 @@
-"""Router de la version 1 de la API."""
+"""Router de la version 1 de la API.
+
+`importaciones` (el ETL del libro de Excel de Marfil) no se registra en Zafiro Shop: ese
+libro no existe aqui, y dejar el endpoint vivo seria dejar una puerta para cargar datos
+de otra empresa. El modulo `app.etl` se conserva porque la migracion 0003 lo importa.
+"""
 
 from fastapi import APIRouter
 
 from app.api.v1 import (
     ajustes,
     analisis,
+    atributos,
     auditoria,
     auth,
     automatizaciones,
@@ -15,7 +21,6 @@ from app.api.v1 import (
     dashboard,
     finanzas,
     gastos,
-    importaciones,
     pagos,
     productos,
     recordatorios,
@@ -31,6 +36,7 @@ for modulo in (
     usuarios,
     clientes,
     productos,
+    atributos,
     ventas,
     pagos,
     compras,
@@ -43,7 +49,6 @@ for modulo in (
     auditoria,
     ajustes,
     automatizaciones,
-    importaciones,
     reportes,
 ):
     router.include_router(modulo.router)

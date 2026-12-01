@@ -90,7 +90,7 @@ def resolver_tasa(
                 "Una tasa en bolívares tiene que ser mayor que 1.",
                 campo="tasa_aplicada",
                 sugerencia=(
-                    "Si el pago fue en dólares en efectivo, elegí el método "
+                    "Si el pago fue en dólares en efectivo, elige el método "
                     "'Efectivo USD': no lleva tasa."
                 ),
             )
@@ -120,7 +120,7 @@ def resolver_tasa(
             f"No hay ninguna tasa {TIPOS_TASA[tipo]} registrada para esa fecha.",
             campo="tasa_aplicada",
             sugerencia=(
-                "Ingresá la tasa a mano o esperá el próximo snapshot automático. "
+                "Ingresa la tasa a mano o espera el próximo snapshot automático. "
                 "El sistema no inventa una tasa: es lo que hacía irreconstruible la "
                 "cobranza en dólares."
             ),
@@ -180,7 +180,7 @@ def registrar(
         raise Conflicto(
             "VENTA_YA_PAGADA",
             f"La venta {venta.codigo} ya está pagada.",
-            sugerencia="Si el cliente pagó de más, registrá el abono en otra venta suya.",
+            sugerencia="Si el cliente pagó de más, registra el abono en otra venta suya.",
         )
 
     if canal in CANALES_AMBIGUOS:
@@ -189,7 +189,7 @@ def registrar(
                 "CANAL_SIN_MONEDA",
                 "Con el método 'Otro' hay que decir si el cobro fue en bolívares o en divisa.",
                 campo="canal",
-                sugerencia="Elegí 'Otro (en bolívares)' u 'Otro (en divisa)'.",
+                sugerencia="Elige 'Otro (en bolívares)' u 'Otro (en divisa)'.",
             )
         en_bolivares = en_bolivares_declarado
     else:
@@ -256,8 +256,8 @@ def registrar(
                     ],
                 },
                 sugerencia=(
-                    "Los clientes redondean para arriba. Aplicá el resto a otra venta "
-                    "del mismo cliente, o confirmá para dejarlo como saldo a favor."
+                    "Los clientes redondean para arriba. Aplica el resto a otra venta "
+                    "del mismo cliente, o confirma para dejarlo como saldo a favor."
                 ),
             )
         # Se registra la parte que se aplica, en las dos monedas. Antes se recortaban

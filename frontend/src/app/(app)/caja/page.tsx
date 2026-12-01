@@ -244,7 +244,7 @@ export default function Caja() {
         <Cargando que="Cargando la caja" />
       ) : caja.isError ? (
         <Aviso tono="critico" titulo="No se pudo cargar la caja">
-          {caja.error instanceof FalloApi ? caja.error.mensaje : "Probá de nuevo en un momento."}
+          {caja.error instanceof FalloApi ? caja.error.mensaje : "Prueba de nuevo en un momento."}
         </Aviso>
       ) : !d?.movimientos.length ? (
         <Vacio titulo="No hay movimientos en este período" />
@@ -253,7 +253,7 @@ export default function Caja() {
           <Movimientos movimientos={d.movimientos} />
           {d.truncado && (
             <p className="mt-2 text-xs text-texto-suave">
-              Se muestran los {d.movimientos.length} más recientes del período. Acotá las fechas
+              Se muestran los {d.movimientos.length} más recientes del período. Acota las fechas
               para ver el resto.
             </p>
           )}
@@ -453,7 +453,7 @@ function NuevoMovimiento({ alCerrar }: { alCerrar: () => void }) {
           <Campo
             etiqueta="Sentido"
             requerido
-            ayuda="Para arrancar la caja con lo que había, usá un ajuste de entrada con esa fecha."
+            ayuda="Para arrancar la caja con lo que había, usa un ajuste de entrada con esa fecha."
           >
             <Select value={sentido} onChange={(e) => setSentido(e.target.value as typeof sentido)}>
               <option value="entrada">Entra a la caja</option>
@@ -463,7 +463,7 @@ function NuevoMovimiento({ alCerrar }: { alCerrar: () => void }) {
         ) : (
           <Campo etiqueta="Socio" requerido>
             <Select value={socio} onChange={(e) => setSocio(e.target.value)} required>
-              <option value="">Elegí un socio…</option>
+              <option value="">Elige un socio…</option>
               {(socios.data?.items ?? []).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.nombre}

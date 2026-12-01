@@ -28,6 +28,8 @@ const config: Config = {
         acento: "var(--color-acento)",
         "acento-suave": "var(--color-acento-suave)",
         navegacion: "var(--color-navegacion)",
+        vino: "var(--color-vino)",
+        "vino-noche": "var(--color-vino-noche)",
         critico: "var(--color-critico)",
         "critico-suave": "var(--color-critico-suave)",
         ambar: "var(--color-ambar)",

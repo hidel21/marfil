@@ -86,7 +86,7 @@ class ProveedorWhatsAppManual:
                 "Ese cliente no tiene teléfono cargado.",
                 campo="telefono_e164",
                 sugerencia=(
-                    "Cargalo en la ficha del cliente. Un recordatorio que no se puede "
+                    "Cárgalo en la ficha del cliente. Un recordatorio que no se puede "
                     "entregar es una tarea pendiente, no un mensaje enviado."
                 ),
             )
@@ -119,7 +119,7 @@ class ProveedorWhatsAppApi:
             "PROVEEDOR_NO_CONFIGURADO",
             "La integración con la API de WhatsApp todavía no está conectada.",
             sugerencia=(
-                "Mientras tanto, dejá el proveedor en 'whatsapp_manual' en Ajustes: el "
+                "Mientras tanto, deja el proveedor en 'whatsapp_manual' en Ajustes: el "
                 "sistema arma el mensaje y ustedes lo envían con un clic."
             ),
         )

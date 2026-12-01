@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#073d32"/>
+  <mask id="f"><rect width="64" height="64" fill="#fff"/><g stroke="#000" stroke-width="1.6" stroke-linecap="round" fill="none" transform="translate(12 16) scale(0.4)"><path d="M6 30H94" stroke-width="4"/><path d="M27 6L38 30L50 76" stroke-width="4"/><path d="M73 6L62 30L50 76" stroke-width="4"/></g></mask>
+  <g mask="url(#f)" transform="translate(12 16) scale(0.4)">
+    <polygon points="27,6 6,30 38,30" fill="#d0b88b"/>
+    <polygon points="27,6 73,6 62,30 38,30" fill="#dcc6a0"/>
+    <polygon points="73,6 94,30 62,30" fill="#d0b88b"/>
+    <polygon points="6,30 38,30 50,76" fill="#b89b6a"/>
+    <polygon points="38,30 62,30 50,76" fill="#a68756"/>
+    <polygon points="62,30 94,30 50,76" fill="#b89b6a"/>
+  </g>
+</svg>

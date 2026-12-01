@@ -21,7 +21,7 @@ import {
 } from "@/components/ui";
 import { useSesion } from "@/hooks/sesion";
 import { FalloApi, api } from "@/lib/api";
-import { useAltaRapida, useCambiarEstadoProducto } from "@/hooks/datos";
+import { useAltaRapida, useAtributos, useCambiarEstadoProducto } from "@/hooks/datos";
 import { useQuery } from "@tanstack/react-query";
 
 type ProductoFila = {
@@ -69,7 +69,7 @@ function Productos() {
 
   return (
     <>
-      <Titulo detalle="Los precios se calculan desde el costo y la política, no se teclean." accion={yo?.rol === "admin" ? <div className="flex flex-wrap gap-2"><Link href="/productos/revision" className="inline-flex min-h-11 items-center rounded-xl border border-borde px-4 text-sm font-semibold">Revisar pendientes</Link><Boton onClick={() => setCreando((v) => !v)}><Plus className="size-4" />Nuevo producto</Boton></div> : undefined}>
+      <Titulo detalle="Los precios se calculan desde el costo y la política, no se teclean." accion={yo?.rol === "admin" ? <div className="flex flex-wrap gap-2"><Link href="/productos/revision" className="inline-flex min-h-11 items-center rounded-xl border border-borde px-4 text-sm font-semibold">Revisar pendientes</Link><Boton onClick={() => setCreando((v) => !v)}><Plus className="size-4" />Nueva prenda</Boton></div> : undefined}>
         Productos
       </Titulo>
 
@@ -109,7 +109,7 @@ function Productos() {
           <thead>
             <tr>
               <Th>Producto</Th>
-              <Th>Línea</Th>
+              <Th>Categoría</Th>
               <Th className="text-right">Stock</Th>
               {yo?.ve_costos && <Th className="text-right">Costo</Th>}
               <Th className="text-right">Divisa (+70 %)</Th>
@@ -231,15 +231,29 @@ function BotonDescatalogar({
  */
 function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
   const alta = useAltaRapida();
+  const atributos = useAtributos();
   const [nombre, setNombre] = useState("");
+  const [categoria, setCategoria] = useState("");
   const [costo, setCosto] = useState("");
+  const [valores, setValores] = useState<Record<string, string>>({});
 
-  async function enviar(e: React.FormEvent) {
+  const elegidos = Object.fromEntries(
+    Object.entries(valores).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()]),
+  );
+  // El mismo orden que usa el servidor para armar el nombre: el del catálogo.
+  const vistaPrevia = [
+    nombre.trim(),
+    ...(atributos.data ?? []).map((a) => elegidos[a.clave]).filter(Boolean),
+  ].join(" · ");
+
+  async function enviar(e: React.FormEvent, otraVariante = false) {
     e.preventDefault();
     try {
       const r = await alta.mutateAsync({
         nombre: nombre.trim(),
+        ...(categoria.trim() ? { linea: categoria.trim() } : {}),
         ...(costo ? { costo_usd: costo } : {}),
+        ...(Object.keys(elegidos).length ? { atributos: elegidos } : {}),
       });
       if (r.ya_existia) {
         toast.info(`${r.nombre} ya estaba en el catálogo`, {
@@ -253,8 +267,15 @@ function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
               : "Sin costo: quedó en la cola de Revisión.",
         });
       }
+      if (otraVariante) {
+        // Se queda el modelo, la categoría y el costo: solo cambia la talla o el color.
+        setValores({});
+        return;
+      }
       setNombre("");
+      setCategoria("");
       setCosto("");
+      setValores({});
       onCerrar();
     } catch (err) {
       const fallo = err instanceof FalloApi ? err : null;
@@ -262,11 +283,18 @@ function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
     }
   }
 
+  const listo = nombre.trim().length >= 2 && !alta.isPending;
+
   return (
     <Tarjeta className="mb-5">
-      <form onSubmit={enviar} className="space-y-3">
+      <form onSubmit={(e) => enviar(e)} className="space-y-4">
         <div className="flex items-center justify-between">
-          <p className="font-semibold">Nuevo producto</p>
+          <div>
+            <p className="font-semibold">Nueva prenda</p>
+            <p className="text-xs text-texto-suave">
+              Cada combinación de talla y color es una variante con su propio stock.
+            </p>
+          </div>
           <button
             type="button"
             onClick={onCerrar}
@@ -276,15 +304,26 @@ function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
             <X className="size-4" />
           </button>
         </div>
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-end">
-          <Campo etiqueta="Nombre" requerido>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="sm:col-span-2">
+            <Campo etiqueta="Modelo" requerido>
+              <Input
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder="Ej. Vestido Lino"
+                minLength={2}
+                maxLength={160}
+                required
+                autoFocus
+              />
+            </Campo>
+          </div>
+          <Campo etiqueta="Categoría">
             <Input
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              placeholder="Ej. 212 VIP MEN"
-              minLength={2}
-              required
-              autoFocus
+              value={categoria}
+              onChange={(e) => setCategoria(e.target.value)}
+              placeholder="Ej. Vestidos"
+              maxLength={80}
             />
           </Campo>
           <Campo etiqueta="Costo USD" ayuda="Opcional. Sin costo va a Revisión.">
@@ -297,9 +336,41 @@ function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
               placeholder="0.00"
             />
           </Campo>
-          <Boton type="submit" disabled={nombre.trim().length < 2 || alta.isPending}>
-            {alta.isPending ? "Creando…" : "Crear"}
-          </Boton>
+          {(atributos.data ?? []).map((a) => (
+            <Campo key={a.clave} etiqueta={a.nombre}>
+              <Input
+                list={`valores-${a.clave}`}
+                value={valores[a.clave] ?? ""}
+                onChange={(e) => setValores((v) => ({ ...v, [a.clave]: e.target.value }))}
+                placeholder={a.valores.slice(0, 3).join(", ") || "Opcional"}
+                maxLength={60}
+              />
+              <datalist id={`valores-${a.clave}`}>
+                {a.valores.map((v) => (
+                  <option key={v} value={v} />
+                ))}
+              </datalist>
+            </Campo>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-borde pt-3">
+          <p className="text-sm text-texto-suave">
+            Se llamará: <span className="font-medium text-texto">{vistaPrevia || "—"}</span>
+          </p>
+          <div className="flex gap-2">
+            <Boton
+              type="button"
+              variante="secundario"
+              disabled={!listo}
+              onClick={(e) => enviar(e as unknown as React.FormEvent, true)}
+              title="Guarda esta y deja el formulario listo para otra talla o color"
+            >
+              Guardar y otra variante
+            </Boton>
+            <Boton type="submit" disabled={!listo}>
+              {alta.isPending ? "Creando…" : "Crear"}
+            </Boton>
+          </div>
         </div>
       </form>
     </Tarjeta>

@@ -3,24 +3,28 @@
 @tailwind utilities;
 
 :root {
-  --color-fondo: #f6f3e9;
-  --color-superficie: #fffdf8;
-  --color-borde: #ddd6c6;
-  --color-texto: #30353a;
-  --color-texto-suave: #6f736f;
+  /* Zafiro Shop · paleta oficial (Propuesta de identidad, noviembre 2026). */
+  --color-fondo: #f6f1ea; /* Marfil */
+  --color-superficie: #fffdf9;
+  --color-borde: #e4dacb;
+  --color-texto: #1c1b1f; /* Carbón */
+  --color-texto-suave: #6b655e;
 
-  --color-marca: #343a40;
-  --color-marca-suave: #ece7d8;
-  --color-acento: #a98750;
-  --color-acento-suave: #f4ecdc;
-  --color-navegacion: #2d343a;
+  --color-marca: #0b5d4b; /* Verde esmeralda: botones e isotipo sobre claro */
+  --color-marca-suave: #e3eee9;
+  --color-acento: #b89b6a; /* Champán */
+  --color-acento-suave: #efe7dc; /* Lino */
+  --color-navegacion: #073d32; /* Esmeralda noche: fondos */
+  --color-vino: #6b1e2e; /* Vinotinto: el acento, nunca compite con el verde */
+  --color-vino-noche: #4a1420;
 
-  --color-critico: #c0392b;
-  --color-critico-suave: #fdedea;
-  --color-ambar: #a8720d;
-  --color-ambar-suave: #fdf5e3;
-  --color-ok: #1e7a4f;
-  --color-ok-suave: #eaf7f0;
+  /* El semáforo va aparte de la marca: un aviso no puede confundirse con un adorno. */
+  --color-critico: #b3261e;
+  --color-critico-suave: #fbeae8;
+  --color-ambar: #9a6b0f;
+  --color-ambar-suave: #fbf3e2;
+  --color-ok: #2b7a55;
+  --color-ok-suave: #e8f4ee;
 }
 
 html {
@@ -32,10 +36,10 @@ html {
 body {
   background: var(--color-fondo);
   color: var(--color-texto);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--fuente-texto), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   min-width: 320px;
   background-image:
-    radial-gradient(circle at 12% 0%, rgb(255 253 248 / 0.95), transparent 32rem),
+    radial-gradient(circle at 12% 0%, rgb(255 253 249 / 0.95), transparent 32rem),
     linear-gradient(180deg, rgb(255 255 255 / 0.26), transparent 28rem);
 }
 
@@ -57,9 +61,18 @@ textarea {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Cormorant Garamond: títulos y logo. Jost queda para textos e interfaz. */
 .marca-serif {
-  font-family: Georgia, "Times New Roman", serif;
-  letter-spacing: 0.025em;
+  font-family: var(--fuente-titulos), Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* Las etiquetas espaciadas de la marca: ENVÍOS · TALLAS · CONTACTO. */
+.marca-espaciada {
+  font-family: var(--fuente-texto), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
 }
 
 .safe-bottom {

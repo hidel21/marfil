@@ -34,7 +34,9 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -110,6 +112,12 @@ class Producto(Base, MarcasDeTiempo):
         ForeignKey("usuarios.id", name="fk_productos_revisado_por_usuario_id_usuarios")
     )
     notas: Mapped[str | None] = mapped_column(Text)
+    #: El modelo sin sus atributos («Vestido Lino»). `nombre` es la variante completa.
+    nombre_base: Mapped[str | None] = mapped_column(String(200))
+    #: Talla, color y lo que se agregue: {"talla": "M", "color": "Verde esmeralda"}.
+    atributos: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
 
     alias: Mapped[list[ProductoAlias]] = relationship(
         "ProductoAlias", back_populates="producto", cascade="all, delete-orphan"

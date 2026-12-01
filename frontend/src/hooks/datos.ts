@@ -147,7 +147,14 @@ export function useSugerenciasProducto(q: string, moneda: string) {
 export function useAltaRapida() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (datos: { nombre: string; costo_usd?: string }) =>
+    mutationFn: (datos: {
+      nombre: string;
+      costo_usd?: string;
+      /** La categoría de la prenda (vestidos, blusas...). */
+      linea?: string;
+      /** {"talla": "M", "color": "Negro"}: cada combinación es su propia variante. */
+      atributos?: Record<string, string>;
+    }) =>
       api.post<{ producto_id: number; nombre: string; estado: string; ya_existia: boolean }>(
         "/productos/alta-rapida",
         datos,
@@ -605,44 +612,6 @@ export function useRechazarPago() {
   });
 }
 
-// ------------------------------------------------------------ importar Excel
-export type ResumenImportacion = Record<string, Record<string, number>>;
-
-export function useImportarExcel() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ archivo, modo }: { archivo: File; modo: "plan" | "aplicar" }) => {
-      const formulario = new FormData();
-      formulario.append("archivo", archivo);
-      return api.subir<{
-        modo: string;
-        ya_aplicado?: boolean;
-        resumen?: ResumenImportacion;
-        aplicadas?: ResumenImportacion;
-        importacion_id?: number;
-        reporte_md: string;
-      }>("/importaciones/excel", formulario, { modo });
-    },
-    onSuccess: (r) => {
-      if (r.modo === "aplicar") {
-        for (const clave of ["ventas", "pagos", "cobranza", "dashboard", "finanzas", "productos", "clientes", "compras", "gastos", "importaciones"]) {
-          qc.invalidateQueries({ queryKey: [clave] });
-        }
-      }
-    },
-  });
-}
-
-export function useHistorialImportaciones() {
-  return useQuery({
-    queryKey: ["importaciones"],
-    queryFn: () =>
-      api.get<{ id: number; archivo: string; hash: string; estado: string; importado_at: string; importado_por: string | null; filas: number; enlaces: number }[]>("/importaciones"),
-    staleTime: MINUTO,
-  });
-}
-
-// ------------------------------------------------------------------ analisis
 export type Indicadores = {
   ventas: number;
   vendido_usd: Monto;
@@ -742,5 +711,33 @@ export function useAnularMovimientoCaja() {
     mutationFn: ({ id, motivo }: { id: number; motivo: string }) =>
       api.post(`/caja/movimientos/${id}/anular`, { motivo }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["caja"] }),
+  });
+}
+
+export type AtributoProducto = {
+  id: number;
+  clave: string;
+  nombre: string;
+  valores: string[];
+  orden: number;
+  activo: boolean;
+};
+
+/** El catálogo de atributos (talla, color...). Cambia poco: se cachea cinco minutos. */
+export function useAtributos(incluirInactivos = false) {
+  return useQuery({
+    queryKey: ["atributos", incluirInactivos],
+    queryFn: () =>
+      api.get<AtributoProducto[]>("/atributos", incluirInactivos ? { incluir_inactivos: true } : {}),
+    staleTime: 5 * MINUTO,
+  });
+}
+
+export function useGuardarAtributo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...cuerpo }: { id?: number; nombre?: string; valores?: string[]; orden?: number; activo?: boolean }) =>
+      id ? api.put(`/atributos/${id}`, cuerpo) : api.post<{ atributo_id: number }>("/atributos", cuerpo),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["atributos"] }),
   });
 }

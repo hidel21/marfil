@@ -1,7 +1,7 @@
 [project]
-name = "marfil-backend"
+name = "zafiro-backend"
 version = "0.1.0"
-description = "API de Sistema Marfil: inventario, ventas, cobranza y recordatorios"
+description = "API de Zafiro Shop: inventario, ventas, cobranza, caja y recordatorios"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi==0.141.1",

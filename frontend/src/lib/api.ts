@@ -153,7 +153,7 @@ export async function descargar(ruta: string): Promise<{ blob: Blob; nombre: str
   if (res.status === 401 && (await refrescarSesion())) res = await enviar();
   if (!res.ok) throw new FalloApi(res.status, await leerCuerpo(res));
   const disposicion = res.headers.get("content-disposition") ?? "";
-  const nombre = disposicion.match(/filename="?([^";]+)"?/i)?.[1] ?? "marfil-descarga";
+  const nombre = disposicion.match(/filename="?([^";]+)"?/i)?.[1] ?? "zafiro-descarga";
   return { blob: await res.blob(), nombre };
 }
 

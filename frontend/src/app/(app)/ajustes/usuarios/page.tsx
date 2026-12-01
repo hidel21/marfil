@@ -68,7 +68,7 @@ export default function Usuarios() {
 
   return (
     <>
-      <Titulo detalle="Vos creás el perfil; cada uno elige su contraseña al entrar.">
+      <Titulo detalle="Tú creas el perfil; cada uno elige su contraseña al entrar.">
         Usuarios
       </Titulo>
 

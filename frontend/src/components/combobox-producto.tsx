@@ -16,7 +16,7 @@ import type { SugerenciaProducto } from "@/lib/tipos";
  *
  * Y trae la guardia de similitud: si lo tecleado se parece a algo que ya existe, lo
  * ofrece antes que crear un duplicado. Ataca el problema de las 21 grafías del mismo
- * perfume en la tecla, no en una limpieza un año después.
+ * prenda en la tecla, no en una limpieza un año después.
  */
 export function ComboboxProducto({
   moneda,
@@ -69,7 +69,7 @@ export function ComboboxProducto({
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-texto-suave" />
         <input
           className={`${claseInput} pl-9`}
-          placeholder="Escribí el nombre del perfume…"
+          placeholder="Escribe el nombre de la prenda…"
           value={texto}
           onChange={(e) => {
             setTexto(e.target.value);

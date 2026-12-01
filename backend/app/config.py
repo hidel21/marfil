@@ -1,15 +1,13 @@
 """Configuración del backend.
 
-`DATABASE_URL` sale, en orden: variable de entorno, `.env`, o
-`.streamlit/secrets.toml` (comodidad para desarrollo local mientras Streamlit
-sigue vivo). El esquema `postgresql+psycopg2://` se normaliza a `+psycopg`
-porque el backend usa psycopg 3.
+`DATABASE_URL` sale de la variable de entorno o de `.env`, y de nada más: en la rama de
+Zafiro Shop se quitó el respaldo en `.streamlit/secrets.toml` de Marfil. El esquema
+`postgresql+psycopg2://` se normaliza a `+psycopg` porque el backend usa psycopg 3.
 """
 
 from __future__ import annotations
 
 import secrets
-import tomllib
 from functools import lru_cache
 from pathlib import Path
 
@@ -17,19 +15,6 @@ from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RAIZ_PROYECTO = Path(__file__).resolve().parents[2]
-SECRETS_STREAMLIT = RAIZ_PROYECTO / ".streamlit" / "secrets.toml"
-
-
-def _url_desde_secrets_streamlit() -> str:
-    if not SECRETS_STREAMLIT.is_file():
-        return ""
-    try:
-        datos = tomllib.loads(SECRETS_STREAMLIT.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError):
-        return ""
-    return str(datos.get("DATABASE_URL") or "")
-
-
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=str(RAIZ_PROYECTO / ".env"),
@@ -71,7 +56,10 @@ class Settings(BaseSettings):
     @field_validator("database_url", mode="after")
     @classmethod
     def _resolver_url(cls, valor: str) -> str:
-        url = valor or _url_desde_secrets_streamlit()
+        # Sin respaldo en .streamlit/secrets.toml: en esta máquina ese archivo apunta a
+        # las bases de Marfil, y una migración sin DATABASE_URL caería en la empresa
+        # equivocada. Zafiro solo lee la variable de entorno o backend/.env.
+        url = valor
         if url.startswith("postgresql+psycopg2://"):
             url = url.replace("postgresql+psycopg2://", "postgresql+psycopg://", 1)
         elif url.startswith("postgresql://"):
@@ -115,8 +103,7 @@ class Settings(BaseSettings):
     def exigir_database_url(self) -> str:
         if not self.database_url:
             raise RuntimeError(
-                "Falta DATABASE_URL. Definila como variable de entorno, en backend/.env "
-                "o en .streamlit/secrets.toml."
+                "Falta DATABASE_URL. Defínela como variable de entorno o en .env."
             )
         return self.database_url
 

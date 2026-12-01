@@ -26,10 +26,10 @@ from app.db.session import obtener_engine
 from app.jobs.scheduler import detener as detener_scheduler
 from app.jobs.scheduler import iniciar as iniciar_scheduler
 
-log = logging.getLogger("marfil")
+log = logging.getLogger("zafiro")
 
 DESCRIPCION = """
-API de Sistema Marfil: inventario, ventas, cobranza y recordatorios.
+API de Zafiro Shop: inventario, ventas, cobranza, caja y recordatorios.
 
 Dos cosas que conviene saber al integrar:
 
@@ -50,7 +50,7 @@ async def ciclo_de_vida(app: FastAPI):
     try:
         with obtener_engine().connect() as conexion:
             revision = conexion.execute(
-                text("SELECT version_num FROM alembic_version_marfil")
+                text("SELECT version_num FROM alembic_version_zafiro")
             ).scalar()
         log.info("Base conectada, revisión %s", revision)
         app.state.revision_db = revision
@@ -75,7 +75,7 @@ def crear_app() -> FastAPI:
     instalar_codificador_decimal()
     settings = obtener_settings()
     app = FastAPI(
-        title="Sistema Marfil",
+        title="Zafiro Shop",
         version="1.0.0",
         description=DESCRIPCION,
         lifespan=ciclo_de_vida,
@@ -109,7 +109,7 @@ def crear_app() -> FastAPI:
         try:
             with obtener_engine().connect() as c:
                 estado["revision_db"] = c.execute(
-                    text("SELECT version_num FROM alembic_version_marfil")
+                    text("SELECT version_num FROM alembic_version_zafiro")
                 ).scalar()
                 estado["descuadres"] = c.execute(
                     text("SELECT count(*) FROM v_conciliacion_ventas WHERE NOT ok")

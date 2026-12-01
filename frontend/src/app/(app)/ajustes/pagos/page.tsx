@@ -34,7 +34,7 @@ export default function DatosPagoAjustes() {
   if (!consulta.data) {
     return (
       <Aviso tono="critico" titulo="No se pudieron cargar los datos de pago">
-        Recargá la página para intentarlo de nuevo.
+        Recarga la página para intentarlo de nuevo.
       </Aviso>
     );
   }
@@ -93,7 +93,7 @@ function FormularioDatosPago({ datos }: { datos: DatosPago }) {
 
             <Campo etiqueta="Banco" requerido>
               <Select value={banco} onChange={(e) => setBanco(e.target.value)} required>
-                <option value="">Elegí el banco…</option>
+                <option value="">Elige el banco…</option>
                 {datos.bancos.map((b) => (
                   <option key={b.codigo} value={b.codigo}>
                     {b.codigo} — {b.nombre}
@@ -153,7 +153,7 @@ function FormularioDatosPago({ datos }: { datos: DatosPago }) {
             </p>
             <pre className="rounded-lg bg-fondo p-3 text-xs whitespace-pre-wrap">
               {datos.vista_previa ??
-                "Datos para el pago móvil:\n(completá el formulario para verlo)"}
+                "Datos para el pago móvil:\n(completa el formulario para verlo)"}
             </pre>
             <p className="mt-3 text-xs text-texto-suave">
               Estos datos nunca se escriben dentro de una plantilla: se insertan desde

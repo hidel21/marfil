@@ -51,3 +51,7 @@ frontend/out/
 
 # Respaldos de base de datos
 backups/
+
+# Rama zafiro: ningún libro de Excel ni archivo de recursos de otra empresa se versiona aquí.
+resources/
+*.xlsx

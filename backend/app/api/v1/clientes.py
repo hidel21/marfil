@@ -88,7 +88,7 @@ def crear(datos: ClienteEntrada, db: SesionDb, actual: AdminOVendedor, _: PuedeE
             "CLIENTE_DUPLICADO",
             f"Ya hay un cliente que se llama así ({datos.nombre}).",
             campo="nombre",
-            sugerencia="Buscalo en la lista: quizá es el mismo.",
+            sugerencia="Búscalo en la lista: quizá es el mismo.",
         )
 
     telefono = None
@@ -158,7 +158,7 @@ def editar(
             "CLIENTE_DUPLICADO",
             f"Ya hay otro cliente que se llama así ({datos.nombre}).",
             campo="nombre",
-            sugerencia="Si son la misma persona, fusionalos en vez de renombrar.",
+            sugerencia="Si son la misma persona, fusiónalos en vez de renombrar.",
         )
 
     telefono = None

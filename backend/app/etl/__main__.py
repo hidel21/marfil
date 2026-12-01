@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     if args.comando == "aplicar" and not args.confirmar:
-        print("Falta --confirmar. Corré primero `plan` y revisá el reporte.", file=sys.stderr)
+        print("Falta --confirmar. Corre primero `plan` y revisa el reporte.", file=sys.stderr)
         return 2
 
     with sesion_manual() as sesion:

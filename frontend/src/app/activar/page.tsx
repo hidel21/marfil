@@ -48,9 +48,9 @@ export default function Activar() {
   return (
     <main className="grid min-h-dvh place-items-center p-6">
       <Tarjeta className="w-full max-w-sm">
-        <h1 className="text-lg font-semibold">Activá tu cuenta</h1>
+        <h1 className="text-lg font-semibold">Activa tu cuenta</h1>
         <p className="mt-1 mb-5 text-sm text-texto-suave">
-          Con el código que te pasaron elegís tu contraseña. Nadie más la conoce.
+          Con el código que te pasaron eliges tu contraseña. Nadie más la conoce.
         </p>
 
         <form onSubmit={onSubmit} className="space-y-4">
@@ -84,7 +84,7 @@ export default function Activar() {
               required
             />
           </Campo>
-          <Campo etiqueta="Repetila" requerido>
+          <Campo etiqueta="Repítela" requerido>
             <Input
               type="password"
               value={repetir}

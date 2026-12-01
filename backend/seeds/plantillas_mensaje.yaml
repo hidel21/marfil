@@ -43,7 +43,7 @@
     Datos para el pago movil:
     {{ datos_pago }}
 
-    Si ya lo pagaste, pasanos el numero de referencia y lo registramos. Gracias!
+    Si ya lo pagaste, pásanos el numero de referencia y lo registramos. Gracias!
 
 - clave: recordatorio_moroso
   nombre: Recordatorio - moroso

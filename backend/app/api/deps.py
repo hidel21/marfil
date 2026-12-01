@@ -96,7 +96,7 @@ def usuario_actual(
     try:
         datos = decodificar_access_token(token)
     except jwt.ExpiredSignatureError as exc:
-        raise NoAutenticado("Tu sesión expiró. Volvé a entrar.") from exc
+        raise NoAutenticado("Tu sesión expiró. Vuelve a entrar.") from exc
     except jwt.PyJWTError as exc:
         raise NoAutenticado("La sesión no es válida.") from exc
 

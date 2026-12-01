@@ -180,7 +180,7 @@ export default function NuevaVenta() {
                   value={clienteId ?? ""}
                   onChange={(e) => setClienteId(Number(e.target.value) || null)}
                 >
-                  <option value="">Elegí un cliente…</option>
+                  <option value="">Elige un cliente…</option>
                   {(clientes.data ?? []).map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.nombre}
@@ -274,7 +274,7 @@ export default function NuevaVenta() {
 
             {lineas.length === 0 && (
               <p className="text-sm text-texto-suave">
-                Escribí el nombre. Si no está en el catálogo, se puede crear ahí mismo:
+                Escribe el nombre. Si no está en el catálogo, se puede crear ahí mismo:
                 registrar la venta nunca se bloquea.
               </p>
             )}
@@ -298,7 +298,7 @@ export default function NuevaVenta() {
             {lineas.length > 0 && (
               <button
                 type="button"
-                onClick={() => document.querySelector<HTMLInputElement>("input[placeholder^='Escribí']")?.focus()}
+                onClick={() => document.querySelector<HTMLInputElement>("input[placeholder^='Escribe']")?.focus()}
                 className="flex items-center gap-1 text-sm text-marca"
               >
                 <Plus className="size-4" />
@@ -313,7 +313,7 @@ export default function NuevaVenta() {
             <p className="mb-3 text-sm font-medium">Resumen</p>
             {!listoParaCotizar ? (
               <p className="text-sm text-texto-suave">
-                Elegí cliente, nivel de precio y al menos un producto.
+                Elige cliente, nivel de precio y al menos un producto.
               </p>
             ) : cotizar.isPending && !cotizacion ? (
               <Cargando que="Calculando" />
@@ -367,7 +367,7 @@ export default function NuevaVenta() {
 
             {cotizacion?.bloqueada && (
               <p className="mt-2 text-xs text-critico">
-                Resolvé los avisos de precio antes de guardar.
+                Resuelve los avisos de precio antes de guardar.
               </p>
             )}
           </Tarjeta>
@@ -490,7 +490,7 @@ function LineaVenta({
             )}
             {a.detalles.moneda_sugerida && (
               <p className="rounded-lg border border-critico/40 px-3 py-2 text-xs">
-                O cambiá el nivel de precio arriba a{" "}
+                O cambia el nivel de precio arriba a{" "}
                 <strong>
                   {a.detalles.moneda_sugerida === "USD" ? "Divisa / USDT" : "Tasa BCV"}
                 </strong>
@@ -500,7 +500,7 @@ function LineaVenta({
             {(!a.exige_admin || esAdmin) && (
               <label className="block">
                 <span className="mb-1 block text-xs">
-                  O cobrá {usd(linea.precio || 0)} con un motivo
+                  O cobra {usd(linea.precio || 0)} con un motivo
                   {a.exige_admin && " (queda firmado con tu nombre)"}
                 </span>
                 <Input

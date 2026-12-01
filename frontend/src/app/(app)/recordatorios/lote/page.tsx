@@ -70,7 +70,7 @@ function Lote() {
       {ids.length === 0 && (
         <Vacio
           titulo="Sin clientes elegidos"
-          detalle="Volvé a cobranza y elegí a quiénes avisarle."
+          detalle="Vuelve a cobranza y elige a quiénes avisarle."
         />
       )}
     </>

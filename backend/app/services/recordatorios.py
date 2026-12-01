@@ -152,7 +152,7 @@ def preparar_lote(
     # Se valida una sola vez, al principio: si faltan los datos de pago no hay lote.
     leer_datos_pago(sesion).como_bloque()
 
-    negocio = _config(sesion, CLAVE_NOMBRE_NEGOCIO, "Sistema Marfil")
+    negocio = _config(sesion, CLAVE_NOMBRE_NEGOCIO, "Zafiro Shop")
     proveedor = obtener_proveedor(_config(sesion, CLAVE_PROVEEDOR_NOTIFICACIONES, None))
     dias_cooldown = entero(sesion, "DIAS_ENTRE_RECORDATORIOS")
     max_mes = entero(sesion, "MAX_RECORDATORIOS_POR_VENTA_MES")

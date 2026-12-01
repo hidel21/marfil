@@ -106,7 +106,7 @@ def crear(datos: UsuarioEntrada, db: SesionDb, actual: SoloAdmin, _: PuedeEscrib
             "AFILIADO_SIN_CLIENTE",
             "Un afiliado es un cliente con acceso: hay que indicar de qué cliente.",
             campo="cliente_id",
-            sugerencia="Buscá el cliente en la lista y volvé a intentar.",
+            sugerencia="Busca el cliente en la lista y vuelve a intentar.",
         )
     if db.execute(text("SELECT 1 FROM usuarios WHERE email = :e"), {"e": datos.email}).scalar():
         raise Conflicto(
@@ -157,7 +157,7 @@ def crear(datos: UsuarioEntrada, db: SesionDb, actual: SoloAdmin, _: PuedeEscrib
         codigo_activacion=codigo,
         expira_at=expira,
         instrucciones=(
-            f"Pasale este código a {datos.nombre.strip()}. Con él elige su propia "
+            f"Pásale este código a {datos.nombre.strip()}. Con él elige su propia "
             f"contraseña al entrar por primera vez, y vence en {HORAS_ACTIVACION} horas. "
             "No es una contraseña y sirve una sola vez: así la contraseña de esa "
             "persona nunca pasa por tus manos."
@@ -191,13 +191,13 @@ def activar(datos: ActivacionEntrada, db: SesionDb, _: PuedeEscribir):
         raise ErrorNegocio(
             "CODIGO_INVALIDO",
             "Ese código no sirve o ya se usó.",
-            sugerencia="Pedile al administrador que te genere uno nuevo.",
+            sugerencia="Pídele al administrador que te genere uno nuevo.",
         )
     if fila.expira_at < datetime.now(UTC):
         raise ErrorNegocio(
             "CODIGO_VENCIDO",
             "Ese código venció.",
-            sugerencia="Pedile al administrador que te genere uno nuevo.",
+            sugerencia="Pídele al administrador que te genere uno nuevo.",
         )
 
     try:
@@ -276,8 +276,8 @@ def cambiar_estado(
     if usuario_id == actual.id and not datos.activo:
         raise Conflicto(
             "NO_TE_PUEDES_DESACTIVAR",
-            "No podés desactivar tu propia cuenta.",
-            sugerencia="Pedile a otro administrador que lo haga.",
+            "No puedes desactivar tu propia cuenta.",
+            sugerencia="Pídele a otro administrador que lo haga.",
         )
     afectadas = db.execute(
         text("UPDATE usuarios SET activo = :a WHERE id = :i"),

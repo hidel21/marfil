@@ -188,8 +188,8 @@ function AnalisisVentas() {
             <option value="">Todos los productos</option>
             {opciones.data?.productos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
           </Select>
-          <Select value={params.linea ?? ""} onChange={(e) => cambiar({ linea: e.target.value })} className="h-9" aria-label="Línea">
-            <option value="">Todas las líneas</option>
+          <Select value={params.linea ?? ""} onChange={(e) => cambiar({ linea: e.target.value })} className="h-9" aria-label="Categoría">
+            <option value="">Todas las categorías</option>
             {opciones.data?.lineas.map((l) => <option key={l} value={l}>{l}</option>)}
           </Select>
           <Select value={params.moneda ?? ""} onChange={(e) => cambiar({ moneda: e.target.value })} className="h-9" aria-label="Moneda de la venta">
@@ -226,7 +226,7 @@ function AnalisisVentas() {
             <div className="mt-4">
               <Aviso tono="ambar" titulo={`${contar(datos.indicadores.ventas_sin_costo, "venta")} del período ${datos.indicadores.ventas_sin_costo === 1 ? "es" : "son"} de productos sin costo`}>
                 Su ganancia cuenta el precio completo, así que la ganancia y el margen salen más altos de lo real.
-                Cargá esos costos en Productos → Revisión.
+                Carga esos costos en Productos → Revisión.
               </Aviso>
             </div>
           )}
@@ -325,7 +325,7 @@ function Serie({ datos }: { datos: Analisis }) {
       </div>
 
       {vacio ? (
-        <Vacio titulo="Sin ventas ni cobros en este período" detalle="Probá con un período más largo o quitá algún filtro." />
+        <Vacio titulo="Sin ventas ni cobros en este período" detalle="Prueba con un período más largo o quita algún filtro." />
       ) : (
         <div className="h-72 w-full" role="img" aria-label={`Vendido y cobrado ${nombre}`}>
           <ResponsiveContainer width="100%" height="100%">
@@ -469,7 +469,7 @@ function Desgloses({ datos }: { datos: Analisis }) {
         renglones={g.metodos.map((m) => ({ clave: m.canal, nombre: CANAL[m.canal] ?? m.canal, valor: m.cobrado_usd, detalle: contar(m.cobros, "cobro") }))}
       />
       <Ranking
-        titulo="Por línea"
+        titulo="Por categoría"
         renglones={g.lineas.map((l) => ({ clave: l.linea, nombre: l.linea, valor: l.vendido_usd, detalle: contar(l.unidades, "unidad", "unidades") }))}
       />
       <Ranking

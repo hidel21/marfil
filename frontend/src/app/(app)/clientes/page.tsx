@@ -70,7 +70,7 @@ function Clientes() {
 
   return (
     <>
-      <Titulo detalle="Cargá un teléfono y ese cliente ya se puede notificar.">
+      <Titulo detalle="Carga un teléfono y ese cliente ya se puede notificar.">
         Clientes
       </Titulo>
 
@@ -368,7 +368,7 @@ function FormularioCliente({
           </Campo>
           <Campo
             etiqueta="Teléfono"
-            ayuda={cliente?.telefono_e164 ? "Dejalo vacío para conservar el actual" : "Con código de país"}
+            ayuda={cliente?.telefono_e164 ? "Déjalo vacío para conservar el actual" : "Con código de país"}
           >
             <Input
               value={telefono}

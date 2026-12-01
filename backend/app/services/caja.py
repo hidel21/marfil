@@ -193,7 +193,7 @@ def registrar(
     if tipo in ("aporte", "retiro"):
         if socio_id is None:
             raise ErrorNegocio(
-                "FALTA_SOCIO", f"Un {tipo} es de un socio: indicá de cuál.", campo="socio_id"
+                "FALTA_SOCIO", f"Un {tipo} es de un socio: indica de cuál.", campo="socio_id"
             )
         existe = sesion.execute(
             text("SELECT 1 FROM socios WHERE id = :i"), {"i": socio_id}
@@ -205,7 +205,7 @@ def registrar(
         if sentido not in ("entrada", "salida"):
             raise ErrorNegocio(
                 "FALTA_SENTIDO",
-                "Un ajuste puede sumar o restar: indicá si es entrada o salida.",
+                "Un ajuste puede sumar o restar: indica si es entrada o salida.",
                 campo="sentido",
             )
         signo = 1 if sentido == "entrada" else -1

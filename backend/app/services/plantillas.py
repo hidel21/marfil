@@ -93,7 +93,7 @@ class DatosPago:
                 CODIGO_AJUSTES_PAGO_INCOMPLETOS,
                 "Faltan los datos de pago: " + ", ".join(self.faltantes) + ".",
                 sugerencia=(
-                    "Completalos en Ajustes → Datos de pago. Hasta entonces no se puede "
+                    "Complétalos en Ajustes → Datos de pago. Hasta entonces no se puede "
                     "generar ningún recordatorio: un mensaje sin datos de cobro no sirve "
                     "y uno con datos de relleno es peor."
                 ),
@@ -128,7 +128,7 @@ def validar_cuerpo(cuerpo: str) -> None:
                 f"El cuerpo parece traer {descripcion}.",
                 campo="cuerpo",
                 sugerencia=(
-                    "No escribas los datos de pago en la plantilla: usá "
+                    "No escribas los datos de pago en la plantilla: usa "
                     "{{ datos_pago }} y salen de la configuración. Así no puede quedar "
                     "un dato viejo o de relleno en un mensaje que ya se envió."
                 ),
@@ -249,6 +249,6 @@ def renderizar(cuerpo: str, contexto: dict[str, Any]) -> str:
         raise ErrorNegocio(
             "PLANTILLA_NO_RENDERIZA",
             f"No se pudo armar el mensaje: {exc}",
-            sugerencia="Revisá la plantilla en Ajustes → Plantillas.",
+            sugerencia="Revisa la plantilla en Ajustes → Plantillas.",
         ) from exc
     return re.sub(r"\n{3,}", "\n\n", texto).strip()

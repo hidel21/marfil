@@ -1,8 +1,9 @@
 """Comandos de administracion.
 
     python -m app.cli usuarios
-    python -m app.cli establecer-password hm@intelli-next.com
-    python -m app.cli crear-usuario ana@marfil.test "Ana" vendedor
+    python -m app.cli establecer-password ariana@ejemplo.com
+    python -m app.cli inicializar-admin
+    python -m app.cli crear-usuario ana@zafiro.test "Ana" vendedor
     python -m app.cli estado
 
 Sin dependencias de CLI extra: argparse alcanza para cinco comandos y evita sumar
@@ -36,7 +37,7 @@ def _listar_usuarios() -> int:
         ).all()
 
     if not filas:
-        print("No hay usuarios. Corré las migraciones (alembic upgrade head).")
+        print("No hay usuarios. Corre las migraciones (alembic upgrade head).")
         return 1
 
     print(f"{'id':>3}  {'email':28} {'nombre':14} {'rol':9} estado")
@@ -55,7 +56,7 @@ def _listar_usuarios() -> int:
     bloqueados = sum(1 for f in filas if f.bloqueado)
     if bloqueados:
         print(
-            f"\n{bloqueados} usuario(s) sin contraseña. Fijala con:\n"
+            f"\n{bloqueados} usuario(s) sin contraseña. Fíjala con:\n"
             "  python -m app.cli establecer-password <email>"
         )
     return 0
@@ -72,7 +73,7 @@ def _establecer_password(email: str, password: str | None) -> int:
 
         if password is None:
             password = getpass.getpass(f"Contraseña nueva para {usuario.nombre}: ")
-            if password != getpass.getpass("Repetila: "):
+            if password != getpass.getpass("Repítela: "):
                 print("Las contraseñas no coinciden.", file=sys.stderr)
                 return 1
         try:
@@ -103,11 +104,11 @@ def _establecer_password(email: str, password: str | None) -> int:
 
 def _crear_usuario(email: str, nombre: str, rol: str, cliente_id: int | None) -> int:
     if rol not in {"admin", "vendedor", "afiliado"}:
-        print(f"Rol inválido: {rol!r}. Usá admin, vendedor o afiliado.", file=sys.stderr)
+        print(f"Rol inválido: {rol!r}. Usa admin, vendedor o afiliado.", file=sys.stderr)
         return 1
     if rol == "afiliado" and cliente_id is None:
         print(
-            "Un afiliado es un cliente con login: pasá --cliente-id.\n"
+            "Un afiliado es un cliente con login: pasa --cliente-id.\n"
             "Es una restricción de la base, no un capricho del CLI.",
             file=sys.stderr,
         )
@@ -141,9 +142,9 @@ def _estado() -> int:
     with sesion_manual() as s:
         rev = s.execute(
             text(
-                "SELECT version_num FROM alembic_version_marfil"
+                "SELECT version_num FROM alembic_version_zafiro"
                 if s.execute(
-                    text("SELECT to_regclass('public.alembic_version_marfil') IS NOT NULL")
+                    text("SELECT to_regclass('public.alembic_version_zafiro') IS NOT NULL")
                 ).scalar()
                 else "SELECT NULL"
             )
@@ -180,30 +181,97 @@ def _estado() -> int:
 
 
 def _inicializar_admin() -> int:
-    """Activa una sola vez el admin sembrado, sin reescribir claves posteriores."""
-    password = os.getenv("ADMIN_INITIAL_PASSWORD", "")
-    if not password:
-        print("ADMIN_INITIAL_PASSWORD no definido; inicialización omitida.")
-        return 0
-    try:
-        password_hash = hashear_password(password)
-    except ValueError as exc:
-        print(f"ADMIN_INITIAL_PASSWORD inválido: {exc}", file=sys.stderr)
-        return 1
+    """Activa una sola vez la cuenta sembrada, con el correo y la clave del entorno.
+
+    La migración 0002 crea a la administradora con un correo provisional y la clave
+    bloqueada. En el primer arranque esto le pone, en una sola transacción, el correo
+    real (`ADMIN_EMAIL`), el nombre (`ADMIN_NOMBRE`) y la contraseña inicial
+    (`ADMIN_INITIAL_PASSWORD`).
+
+    El orden importa: **primero** se mira si la cuenta sigue pendiente y recién después
+    las variables. Pendiente y sin variables válidas, falla (el despliegue queda en
+    rojo en vez de parecer sano con una cuenta en la que nadie puede entrar). Ya
+    activada, las variables se ignoran: un reinicio nunca pisa una clave cambiada, y
+    una variable vieja o mal escrita no impide arrancar.
+    """
+    from pydantic import EmailStr, TypeAdapter, ValidationError
+
+    from app.core.identidad import ADMIN_PROVISIONAL_EMAIL
+
     with sesion_manual() as s:
-        actualizado = s.execute(
+        # La provisional es la admin bloqueada con ese correo **y ligada a la socia**:
+        # un usuario creado después con el mismo correo no se confunde con ella.
+        cuenta = s.execute(
             text(
-                "UPDATE usuarios SET password_hash=:h, debe_cambiar_password=FALSE "
-                "WHERE email='hm@intelli-next.com' AND password_hash=:bloqueado"
+                "SELECT u.id FROM usuarios u WHERE u.email = :provisional "
+                "AND u.rol = 'admin' AND u.password_hash = :bloqueado "
+                "AND EXISTS (SELECT 1 FROM socios s WHERE s.usuario_id = u.id) FOR UPDATE"
             ),
-            {"h": password_hash, "bloqueado": HASH_BLOQUEADO},
-        ).rowcount
-    print("Administrador inicial activado." if actualizado else "Administrador ya inicializado.")
+            {"provisional": ADMIN_PROVISIONAL_EMAIL, "bloqueado": HASH_BLOQUEADO},
+        ).one_or_none()
+        if cuenta is None:
+            hay_admin = s.execute(
+                text(
+                    "SELECT 1 FROM usuarios WHERE rol = 'admin' AND activo "
+                    "AND password_hash <> :bloqueado LIMIT 1"
+                ),
+                {"bloqueado": HASH_BLOQUEADO},
+            ).scalar()
+            if hay_admin:
+                print("Administradora ya inicializada.")
+                return 0
+            print(
+                "No hay ninguna cuenta de administración que pueda entrar, ni una "
+                "provisional que activar: falta la semilla 0002.",
+                file=sys.stderr,
+            )
+            return 1
+
+        password = os.getenv("ADMIN_INITIAL_PASSWORD", "")
+        email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+        nombre = os.getenv("ADMIN_NOMBRE", "").strip()
+        if not password or not email:
+            print(
+                "La administradora sigue sin activar: faltan ADMIN_EMAIL y/o "
+                "ADMIN_INITIAL_PASSWORD. Defínelas y vuelve a desplegar.",
+                file=sys.stderr,
+            )
+            return 1
+        try:
+            password_hash = hashear_password(password)
+            email = str(TypeAdapter(EmailStr).validate_python(email)).lower()
+        except ValueError as exc:  # ValidationError también es ValueError
+            motivo = "ADMIN_EMAIL inválido" if isinstance(exc, ValidationError) else str(exc)
+            print(f"No se pudo activar la administradora: {motivo}.", file=sys.stderr)
+            return 1
+        ocupado = s.execute(
+            text("SELECT 1 FROM usuarios WHERE email = :e AND id <> :i"),
+            {"e": email, "i": cuenta.id},
+        ).scalar()
+        if ocupado:
+            print(f"ADMIN_EMAIL {email} ya pertenece a otra cuenta.", file=sys.stderr)
+            return 1
+        # `debe_cambiar_password`: la clave inicial queda escrita en las variables del
+        # servicio, así que la primera entrada obliga a elegir una propia.
+        s.execute(
+            text(
+                "UPDATE usuarios SET email = :e, nombre = COALESCE(NULLIF(:n, ''), nombre), "
+                "password_hash = :h, debe_cambiar_password = TRUE WHERE id = :i"
+            ),
+            {"e": email, "n": nombre, "h": password_hash, "i": cuenta.id},
+        )
+        if nombre:
+            # El vínculo con la socia es por `usuario_id`: cambiar el nombre no lo rompe.
+            s.execute(
+                text("UPDATE socios SET nombre = :n WHERE usuario_id = :i"),
+                {"n": nombre, "i": cuenta.id},
+            )
+    print(f"Administradora activada: {email}.")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="app.cli", description="Administración de Marfil")
+    parser = argparse.ArgumentParser(prog="app.cli", description="Administración de Zafiro Shop")
     sub = parser.add_subparsers(dest="comando", required=True)
 
     sub.add_parser("usuarios", help="listar usuarios y su estado")

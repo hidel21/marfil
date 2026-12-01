@@ -1,7 +1,6 @@
 "use client";
 
 import clsx from "clsx";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -31,6 +30,7 @@ import {
 import { useCalidad, useDatosPago, useVerificacion } from "@/hooks/datos";
 import { useSesion } from "@/hooks/sesion";
 import type { Rol } from "@/lib/tipos";
+import { Marca } from "./marca";
 import { Insignia } from "./ui";
 
 type Grupo = "Principal" | "Operación" | "Gestión";
@@ -92,10 +92,12 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-white/10 bg-navegacion text-white md:flex">
-        <Link href="/dashboard" className="mx-4 mt-4 rounded-2xl bg-[#fffdf2] px-4 py-2.5">
-          <Image src="/brand/marfil-logo.png" alt="Marfil Parfum de l’Âme" width={220} height={132} className="mx-auto h-16 w-full object-contain" priority />
+        {/* La franja vinotinto es el acento de la marca: se nota, pero no compite con el verde. */}
+        <div className="h-1 w-full bg-vino" />
+        <Link href="/dashboard" className="mx-4 mt-5 flex justify-center rounded-2xl border border-acento/25 px-4 py-4" aria-label="Ir al resumen">
+          <Marca fondo="esmeralda" tamano="sm" />
         </Link>
-        <p className="px-6 pt-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45">Gestión del negocio</p>
+        <p className="px-6 pt-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45">Gestión de la tienda</p>
 
         <nav className="mt-4 flex-1 overflow-y-auto px-3 pb-5">
           {(["Principal", "Operación", "Gestión"] as Grupo[]).map((grupo) => {
@@ -125,7 +127,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <div className="min-w-0">
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-borde bg-superficie/95 px-4 backdrop-blur md:hidden">
-          <Link href="/dashboard" aria-label="Ir al resumen"><Image src="/brand/marfil-logo.png" alt="Marfil" width={132} height={52} className="h-11 w-28 object-contain" priority /></Link>
+          <Link href="/dashboard" aria-label="Ir al resumen"><Marca fondo="marfil" horizontal tamano="sm" /></Link>
           <button onClick={() => setMenuAbierto(true)} className="grid size-11 place-items-center rounded-xl border border-borde bg-white" aria-label="Abrir menú"><Menu className="size-5" /></button>
         </header>
 
@@ -153,7 +155,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {menuAbierto && (
         <div className="fixed inset-0 z-50 bg-navegacion/45 backdrop-blur-sm md:hidden" onClick={() => setMenuAbierto(false)}>
           <div className="absolute inset-y-0 right-0 w-[min(22rem,88vw)] overflow-y-auto bg-superficie p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-borde pb-4"><div><p className="marca-serif text-lg font-semibold">Marfil</p><p className="text-xs text-texto-suave">{yo?.nombre}</p></div><button onClick={() => setMenuAbierto(false)} className="grid size-11 place-items-center rounded-xl border border-borde" aria-label="Cerrar menú"><X className="size-5" /></button></div>
+            <div className="flex items-center justify-between border-b border-borde pb-4"><div><Marca fondo="marfil" horizontal tamano="sm" /><p className="mt-1 text-xs text-texto-suave">{yo?.nombre}</p></div><button onClick={() => setMenuAbierto(false)} className="grid size-11 place-items-center rounded-xl border border-borde" aria-label="Cerrar menú"><X className="size-5" /></button></div>
             <nav className="py-4">
               {entradas.map((e) => (
                 <Link key={e.ruta} href={e.ruta} onClick={() => setMenuAbierto(false)} className={clsx("mb-1 flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium [&>svg]:size-5", activo(ruta, e.ruta) ? "bg-acento-suave text-marca" : "text-texto-suave hover:bg-fondo")}>

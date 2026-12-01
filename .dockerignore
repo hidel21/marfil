@@ -10,3 +10,7 @@ frontend/out
 .streamlit
 *.dump
 backups
+
+# Un .env local (con credenciales) nunca entra a la imagen.
+.env
+**/.env

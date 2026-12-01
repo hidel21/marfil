@@ -1,4 +1,4 @@
-"""Genera el manual de uso de Marfil en PDF.
+"""Genera el manual de uso de Zafiro Shop en PDF.
 
     python scripts/generar_manual.py
 
@@ -23,19 +23,22 @@ from fpdf import FPDF, XPos, YPos
 
 RAIZ = Path(__file__).resolve().parent.parent
 FUENTES = Path("/usr/share/fonts/truetype/dejavu")
-LOGO = RAIZ / "frontend" / "public" / "brand" / "marfil-logo.png"
-SALIDA = RAIZ / "docs" / "Manual-Marfil.pdf"
+LOGO = RAIZ / "frontend" / "public" / "brand" / "zafiro-gema.png"
+SALIDA = RAIZ / "docs" / "Manual-Zafiro-Shop.pdf"
 
-TINTA = (38, 36, 33)
+TINTA = (28, 27, 31)  # Carbón
 SUAVE = (110, 104, 96)
-ACENTO = (140, 109, 63)
-CREMA = (250, 246, 237)
-BORDE = (222, 213, 196)
-ALERTA = (150, 60, 45)
-CREMA_ALERTA = (252, 242, 240)
+ACENTO = (11, 93, 75)  # Verde esmeralda
+CHAMPAN = (184, 155, 106)
+ESMERALDA_NOCHE = (7, 61, 50)
+VINO = (107, 30, 46)
+CREMA = (246, 241, 234)  # Marfil
+BORDE = (228, 218, 203)
+ALERTA = (107, 30, 46)  # Vinotinto
+CREMA_ALERTA = (247, 234, 237)
 
-URL = "https://marfil-sistema.onrender.com"
-FECHA = "Noviembre de 2026"
+URL = "https://zafiro-shop.onrender.com"
+FECHA = "Diciembre de 2026"
 
 
 class Manual(FPDF):
@@ -56,7 +59,7 @@ class Manual(FPDF):
         self.set_y(-16)
         self.set_font("DejaVu", "", 7.5)
         self.set_text_color(*SUAVE)
-        self.cell(0, 5, "Marfil Parfum de l'Âme  ·  Manual de uso", align="L")
+        self.cell(0, 5, "Zafiro Shop  ·  Manual de uso", align="L")
         self.set_x(-30)
         self.cell(10, 5, str(self.page_no() - 1), align="R")
 
@@ -193,11 +196,17 @@ class Manual(FPDF):
         self.ln(4)
 
     def cubierta(self) -> None:
+        """Como la portada de la propuesta de identidad: esmeralda noche y la gema."""
         self.add_page()
-        self.set_fill_color(*CREMA)
+        self.set_fill_color(*ESMERALDA_NOCHE)
         self.rect(0, 0, self.w, self.h, style="F")
+        self.set_fill_color(*VINO)
+        self.rect(0, self.h - 6, self.w, 6, style="F")
+        self.set_draw_color(*CHAMPAN)
+        self.set_line_width(0.25)
+        self.rect(9, 9, self.w - 18, self.h - 24)
         if LOGO.exists():
-            self.image(str(LOGO), x=(self.w - 78) / 2, y=52, w=78)
+            self.image(str(LOGO), x=(self.w - 46) / 2, y=48, w=46)
 
         def centrado(y: float, alto: float, texto: str) -> None:
             # Vuelve a x=0 en cada linea: tras un cell con new_x=LMARGIN el cursor
@@ -205,24 +214,29 @@ class Manual(FPDF):
             self.set_xy(0, y)
             self.cell(self.w, alto, texto, align="C")
 
-        self.set_font("DejaVu", "B", 27)
-        self.set_text_color(*TINTA)
-        centrado(108, 12, "Manual de uso")
-        self.set_font("DejaVu", "", 12.5)
-        self.set_text_color(*SUAVE)
-        centrado(121, 8, "Sistema de gestión Marfil")
-        self.set_draw_color(*ACENTO)
-        self.set_line_width(0.7)
-        self.line((self.w - 26) / 2, 140, (self.w + 26) / 2, 140)
-        self.set_font("DejaVu", "B", 11)
-        self.set_text_color(*ACENTO)
-        centrado(150, 7, "Para los socios")
-        self.set_font("DejaVu", "", 9.6)
-        self.set_text_color(*SUAVE)
-        centrado(157.5, 6, "Perfil de administrador")
+        self.set_font("DejaVu", "", 34)
+        self.set_char_spacing(9)
+        self.set_text_color(*CREMA)
+        centrado(104, 14, "ZAFIRO")
+        self.set_char_spacing(4)
+        self.set_font("DejaVu", "", 10)
+        self.set_text_color(*CHAMPAN)
+        centrado(120, 6, "SHOP")
+        self.set_char_spacing(0)
+        self.set_draw_color(*CHAMPAN)
+        self.set_line_width(0.4)
+        self.line(self.w / 2 - 32, 123, self.w / 2 - 12, 123)
+        self.line(self.w / 2 + 12, 123, self.w / 2 + 32, 123)
+        self.set_font("DejaVu", "B", 20)
+        self.set_text_color(*CREMA)
+        centrado(146, 10, "Manual de uso")
+        self.set_font("DejaVu", "", 10.5)
+        self.set_text_color(*CHAMPAN)
+        centrado(158, 6, "Para la administradora de la tienda")
         self.set_font("DejaVu", "", 9)
-        centrado(246, 5, URL)
-        centrado(251, 5, FECHA)
+        self.set_text_color(*CREMA)
+        centrado(250, 5, URL)
+        centrado(255, 5, FECHA)
 
 
 def construir() -> Path:
@@ -232,7 +246,7 @@ def construir() -> Path:
     # ----------------------------------------------------------------------- 1
     pdf.h1("SECCIÓN 1", "Tu primer acceso")
     pdf.p(
-        "Marfil se usa desde el navegador, sin instalar nada. Funciona igual en "
+        "Zafiro Shop se usa desde el navegador, sin instalar nada. Funciona igual en "
         "computadora y en teléfono. La dirección es siempre la misma:"
     )
     pdf.set_font("DejaVu", "B", 11)
@@ -240,43 +254,49 @@ def construir() -> Path:
     pdf.multi_cell(0, 6, URL, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.ln(3)
     pdf.p(
-        "Hidelberg te entregó un código de activación. Ese código no es tu "
-        "contraseña: sirve una sola vez y solo para que elijas la tuya. Nadie más, "
-        "ni él, llega a conocerla."
+        "Tu cuenta ya existe desde la instalación, con tu correo y una contraseña "
+        "inicial que te entregó quien instaló el sistema. Entra con ellas y cámbiala "
+        "enseguida desde Ajustes → Mi contraseña: así nadie más la conoce."
+    )
+    pdf.h2("Las cuentas que tú crees")
+    pdf.p(
+        "Si sumas una vendedora, créale la cuenta en Ajustes → Usuarios. El sistema te "
+        "da un código de activación que no es su contraseña: sirve una sola vez y solo "
+        "para que ella elija la suya. Pásale estos pasos:"
     )
     pdf.pasos([
-        f"Entrá a {URL}/activar",
-        "Escribí tu correo, exactamente el que le diste a Hidelberg.",
-        "Pegá el código de activación.",
-        "Elegí tu contraseña. El mínimo son 8 caracteres, pero usá una larga y que "
+        f"Entra a {URL}/activar",
+        "Escribe tu correo, exactamente el que le diste a la tienda.",
+        "Pega el código de activación.",
+        "Elige tu contraseña. El mínimo son 8 caracteres, pero usa una larga y que "
         "no uses en ningún otro sitio.",
-        "Listo. Desde ahora entrás por la pantalla normal con tu correo y esa "
+        "Listo. Desde ahora entras por la pantalla normal con tu correo y esa "
         "contraseña.",
     ])
     pdf.nota(
         "El código vence a las 72 horas",
-        "Y sirve una sola vez. Si se te vence, pedile a Hidelberg que te genere otro "
-        "desde Ajustes → Usuarios. No hace falta crear la cuenta de nuevo.",
+        "Y sirve una sola vez. Si se le vence, genérale otro desde Ajustes → "
+        "Usuarios. No hace falta crear la cuenta de nuevo.",
     )
     pdf.h2("La primera carga del día tarda")
     pdf.p(
         "El servidor se duerme cuando nadie lo usa durante 15 minutos. La primera vez "
-        "que abrís la página después de un rato, tarda cerca de un minuto en "
+        "que abres la página después de un rato, tarda cerca de un minuto en "
         "responder: la pantalla se queda quieta y el botón dice \"Entrando…\". Es "
         "normal, no está roto."
     )
     pdf.nota(
         "No vuelvas a pulsar el botón",
-        "Si pulsás otra vez, cancelás el intento en curso y volvés a empezar la "
-        "espera. Pulsá una sola vez y dale hasta un minuto. A partir de ahí, todo va "
+        "Si pulsas otra vez, cancelas el intento en curso y vuelves a empezar la "
+        "espera. Pulsa una sola vez y dale hasta un minuto. A partir de ahí, todo va "
         "rápido.",
     )
 
     # ----------------------------------------------------------------------- 2
     pdf.h1("SECCIÓN 2", "Cómo está organizado")
     pdf.p(
-        "El menú de la izquierda agrupa las pantallas en tres bloques. Como socios "
-        "tienen perfil de administrador, así que ven todo."
+        "El menú de la izquierda agrupa las pantallas en tres bloques. Como dueña "
+        "tienes perfil de administradora, así que ves todo."
     )
     pdf.tabla(
         ["Bloque", "Pantallas", "Para qué"],
@@ -287,8 +307,8 @@ def construir() -> Path:
              "El día a día. Es donde vas a pasar casi todo el tiempo."],
             ["Operación",
              "Clientes, Productos, Compras, Gastos",
-             "Los datos que alimentan las ventas: a quién le vendés, qué vendés, qué "
-             "comprás y en qué gastás."],
+             "Los datos que alimentan las ventas: a quién le vendes, qué vendes, qué "
+             "compras y en qué gastas."],
             ["Gestión",
              "Caja, Análisis, Finanzas, Socios, Reportes, Auditoría, Ajustes",
              "La mirada de arriba: cuánta plata hay, resultados, reparto entre socios, "
@@ -320,42 +340,42 @@ def construir() -> Path:
     pdf.h2("Crear un cliente")
     pdf.p(
         "Botón \"Nuevo cliente\". Lo único obligatorio es el nombre. Además del "
-        "teléfono y el correo, podés fijarle su nivel de precio habitual (público, "
+        "teléfono y el correo, puedes fijarle su nivel de precio habitual (público, "
         "team o revendedor) y su plazo de crédito en días, que el sistema usará por "
         "defecto en sus ventas."
     )
     pdf.nota(
         "No inventes el teléfono para salir del paso",
         "Un número inventado es peor que uno ausente: el recordatorio de cobro se va "
-        "a un desconocido. Dejalo vacío y cargalo cuando lo tengas.",
+        "a un desconocido. Déjalo vacío y cárgalo cuando lo tengas.",
     )
     pdf.h2("Corregir un cliente")
     pdf.p(
         "El lápiz al final de cada fila abre la misma ficha para editarla. Si "
-        "intentás ponerle el nombre de otro cliente que ya existe, el sistema te "
+        "intentas ponerle el nombre de otro cliente que ya existe, el sistema te "
         "avisa en vez de crear un duplicado: dos fichas de la misma persona parten su "
         "deuda en dos y ninguna refleja lo que debe de verdad."
     )
     pdf.p(
         "Al editar, el campo de teléfono vacío **conserva** el que ya tenía. Solo se "
-        "reemplaza si escribís uno nuevo."
+        "reemplaza si escribes uno nuevo."
     )
 
     # ----------------------------------------------------------------------- 4
     pdf.h1("SECCIÓN 4", "Registrar una venta")
     pdf.p("Es la operación más frecuente. Menú Principal → Registrar venta.")
     pdf.pasos([
-        "Elegí el cliente. Vas a ver su deuda actual antes de venderle.",
-        "Elegí la moneda de cotización. Es obligatoria y no tiene valor por defecto: "
+        "Elige el cliente. Vas a ver su deuda actual antes de venderle.",
+        "Elige la moneda de cotización. Es obligatoria y no tiene valor por defecto: "
         "sin ella el botón de guardar queda gris.",
-        "Elegí la condición: contado si paga ahora, crédito si queda debiendo. Con "
-        "crédito podés fijar los días de plazo o dejarlo vacío para usar el del "
+        "Elige la condición: contado si paga ahora, crédito si queda debiendo. Con "
+        "crédito puedes fijar los días de plazo o dejarlo vacío para usar el del "
         "cliente.",
-        "Buscá el producto. Si no está en el catálogo, el buscador te ofrece "
+        "Busca el producto. Si no está en el catálogo, el buscador te ofrece "
         "\"Crear\" ahí mismo.",
-        "Elegí el nivel de precio: público, team o revendedor. El sistema trae el "
+        "Elige el nivel de precio: público, team o revendedor. El sistema trae el "
         "precio de ese nivel.",
-        "Confirmá. Antes de guardar vas a ver el costo, la ganancia y el total.",
+        "Confirma. Antes de guardar vas a ver el costo, la ganancia y el total.",
     ])
     pdf.nota(
         "Si el botón está gris, casi siempre falta la moneda",
@@ -365,28 +385,28 @@ def construir() -> Path:
     )
     pdf.h2("El guardia de precio")
     pdf.p(
-        "Marfil compara el precio que estás cobrando contra el precio de política del "
+        "El sistema compara el precio que estás cobrando contra el precio de política del "
         "nivel elegido. No es desconfianza: es para que un cero de menos o un "
         "descuento olvidado no pase inadvertido."
     )
     pdf.tabla(
-        ["Situación", "Qué hace", "Qué tenés que hacer"],
+        ["Situación", "Qué hace", "Qué tienes que hacer"],
         [
-            ["Cobrás bastante por debajo de la política",
+            ["Cobras bastante por debajo de la política",
              "Bloquea la venta.",
-             "Escribí el motivo en el campo de justificación: \"cliente frecuente\", "
+             "Escribe el motivo en el campo de justificación: \"cliente frecuente\", "
              "\"promoción\", \"precio acordado antes\". Con eso pasa, y queda "
              "registrado."],
-            ["Cobrás por debajo del costo",
+            ["Cobras por debajo del costo",
              "Bloquea la venta.",
-             "Revisá el precio. Si de verdad vendés por debajo del costo, tiene que "
+             "Revisa el precio. Si de verdad vendes por debajo del costo, tiene que "
              "ser una decisión consciente y justificada."],
-            ["Cobrás por encima de la política",
+            ["Cobras por encima de la política",
              "Avisa, pero deja pasar.",
-             "Leé el aviso y confirmá que no sea un error de tipeo."],
+             "Lee el aviso y confirma que no sea un error de tipeo."],
             ["El producto no tiene costo cargado",
              "Avisa, pero deja pasar.",
-             "La venta se registra. Cargá el costo en Productos → Revisión para que "
+             "La venta se registra. Carga el costo en Productos → Revisión para que "
              "el guardia pueda protegerte la próxima vez."],
         ],
         [0.26, 0.20, 0.54],
@@ -426,21 +446,21 @@ def construir() -> Path:
     pdf.h2("Registrar un abono")
     pdf.p("Menú Principal → Registrar abono.")
     pdf.pasos([
-        "Elegí la venta que se está pagando. Vas a ver cuánto debe hoy.",
-        "Poné la fecha real del pago, no la de hoy si el cliente pagó ayer. El "
+        "Elige la venta que se está pagando. Vas a ver cuánto debe hoy.",
+        "Pon la fecha real del pago, no la de hoy si el cliente pagó ayer. El "
         "sistema trae automáticamente la tasa que regía ese día.",
-        "Elegí el método. Los de bolívares llevan tasa; los de divisa no, porque el "
+        "Elige el método. Los de bolívares llevan tasa; los de divisa no, porque el "
         "monto ya está en dólares.",
-        "Si es en bolívares, elegí con qué tasa convertir: BCV, paralelo, USDT, euro "
+        "Si es en bolívares, elige con qué tasa convertir: BCV, paralelo, USDT, euro "
         "oficial o euro paralelo. Por defecto viene BCV, que es la referencia legal.",
-        "Escribí el monto y la referencia de la operación. Si hace falta aclarar "
-        "algo, usá el campo Notas.",
-        "Antes de guardar, mirá el saldo que va a quedar. Si no cuadra con lo que "
-        "esperabas, revisá el monto o la tasa.",
+        "Escribe el monto y la referencia de la operación. Si hace falta aclarar "
+        "algo, usa el campo Notas.",
+        "Antes de guardar, mira el saldo que va a quedar. Si no cuadra con lo que "
+        "esperabas, revisa el monto o la tasa.",
     ])
     pdf.nota(
         "La tasa se congela en el pago y no se recalcula nunca",
-        "Por eso importa que la fecha sea la real: si cargás un pago de hace un mes "
+        "Por eso importa que la fecha sea la real: si cargas un pago de hace un mes "
         "con la fecha de hoy, se convierte con la tasa de hoy y el error queda en el "
         "libro para siempre. El sistema te dice de qué día es la tasa que está usando; "
         "si tiene más de un día de atraso, te lo marca en ámbar.",
@@ -461,7 +481,7 @@ def construir() -> Path:
         "registrado como 18.000 dólares."
     )
     pdf.p(
-        "Al guardar podés descargar el recibo en PDF y enviárselo al cliente. Es buena "
+        "Al guardar puedes descargar el recibo en PDF y enviárselo al cliente. Es buena "
         "práctica hacerlo siempre: evita discusiones después."
     )
 
@@ -478,10 +498,10 @@ def construir() -> Path:
         "banco. El número rojo junto al menú dice cuántos quedan."
     )
     pdf.pasos([
-        "Abrí el estado de cuenta del banco al lado.",
-        "Filtrá por método si te sirve (por ejemplo, solo pago móvil).",
-        "Marcá los pagos que aparecen en el banco, por referencia y monto.",
-        "Pulsá \"Confirmar\". Se confirman todos juntos, o ninguno si alguno falla.",
+        "Abre el estado de cuenta del banco al lado.",
+        "Filtra por método si te sirve (por ejemplo, solo pago móvil).",
+        "Marca los pagos que aparecen en el banco, por referencia y monto.",
+        "Pulsa \"Confirmar\". Se confirman todos juntos, o ninguno si alguno falla.",
     ])
     pdf.h2("Si un pago no llegó")
     pdf.p(
@@ -505,7 +525,7 @@ def construir() -> Path:
     )
     pdf.h2("Anular una venta")
     pdf.p(
-        "En Cobranza, desplegá el cliente y usá \"Anular\" en la venta. Pide el motivo "
+        "En Cobranza, despliega el cliente y usa \"Anular\" en la venta. Pide el motivo "
         "en dos pasos: el primer clic solo abre el campo, para que no se anule la "
         "venta de al lado por error."
     )
@@ -533,17 +553,17 @@ def construir() -> Path:
         "Debajo de los abonos hay una casilla, marcada por defecto: \"Fue un error de "
         "carga\". Con ella el reverso queda en la fecha del abono original, que es lo "
         "correcto cuando el monto o el cliente estaban mal: ese día no entró esa plata. "
-        "Desmarcala solo si es una devolución que le hiciste hoy al cliente."
+        "Desmárcala solo si es una devolución que le hiciste hoy al cliente."
     )
     pdf.h2("Un abono cargado al cliente equivocado")
     pdf.pasos([
-        "En Cobranza, buscá la venta del cliente equivocado y abrí \"Ver abonos\".",
-        "Escribí el motivo (por ejemplo \"era de Polanco, no de Anderson\"), dejá "
-        "marcada la casilla de error de carga y reversalo. La deuda de ese cliente "
+        "En Cobranza, busca la venta del cliente equivocado y abre \"Ver abonos\".",
+        "Escribe el motivo (por ejemplo \"era de Polanco, no de Anderson\"), deja "
+        "marcada la casilla de error de carga y revérsalo. La deuda de ese cliente "
         "vuelve a lo que era.",
-        "Andá a Registrar abono y cargalo en la venta del cliente correcto, con la "
+        "Ve a Registrar abono y cárgalo en la venta del cliente correcto, con la "
         "misma fecha y el mismo monto.",
-        "Dejá la referencia vacía y anotala en Notas: el abono original, aunque esté "
+        "Deja la referencia vacía y anótala en Notas: el abono original, aunque esté "
         "reversado, ya la tiene, y el sistema no deja que la misma transferencia "
         "figure dos veces.",
     ])
@@ -576,22 +596,48 @@ def construir() -> Path:
     )
 
     # ----------------------------------------------------------------------- 7
-    pdf.h1("SECCIÓN 8", "Productos")
+    pdf.h1("SECCIÓN 8", "Prendas, tallas y colores")
     pdf.p(
-        "Menú Operación → Productos. Cada producto tiene su costo y sus tres niveles "
-        "de precio: público, team y revendedor."
+        "Menú Operación → Productos. Cada prenda tiene su costo y sus precios: público, "
+        "team y revendedora, calculados con la política de precios."
     )
-    pdf.h2("Crear un producto")
+    pdf.h2("Cada talla y cada color es una variante")
     pdf.p(
-        "Botón \"Nuevo producto\", arriba a la derecha. Pide el nombre y, si ya lo sabés, "
-        "el costo. Con costo queda activo y con precio calculado; sin costo entra a la "
-        "cola de Revisión hasta que lo cargues. Si el nombre ya existe, no se duplica."
+        "El vestido de lino talla S y el talla M son dos cosas distintas en el estante, "
+        "así que el sistema los lleva por separado, cada uno con su stock. El nombre se "
+        "arma solo: «Vestido Lino · M · Verde esmeralda»."
+    )
+    pdf.pasos([
+        "Botón \"Nueva prenda\", arriba a la derecha.",
+        "Escribe el modelo (Vestido Lino), la categoría (Vestidos) y, si ya lo sabes, "
+        "el costo.",
+        "Elige la talla y el color. Puedes escribir un valor que no esté en la lista.",
+        "Mira cómo se va a llamar, abajo, antes de guardar.",
+        "\"Guardar y otra variante\" deja el modelo, la categoría y el costo cargados: "
+        "solo cambias la talla o el color de la siguiente.",
+    ])
+    pdf.p(
+        "Si escribes una variante que ya existe, aunque sea con otras mayúsculas o "
+        "espacios, no se duplica: el sistema te devuelve la que ya estaba."
+    )
+    pdf.nota(
+        "Una variante vendida no cambia de talla ni de color",
+        "Cambiarla reescribiría el historial: diría que se vendió una M cuando se vendió "
+        "una S. Si te equivocaste, crea la variante correcta y descataloga la otra. El "
+        "nombre del modelo sí se puede corregir.",
+    )
+    pdf.h2("Agregar atributos: material, largo, estilo")
+    pdf.p(
+        "Talla y color vienen de fábrica. En Ajustes → Atributos de producto puedes "
+        "crear otros, cargar sus valores sugeridos y elegir el orden en que aparecen en "
+        "el nombre. Un atributo que ya no uses se desactiva, no se borra: las prendas "
+        "que lo tienen lo conservan."
     )
     pdf.h2("Cargar los costos que faltan")
     pdf.p(
-        "Menú Operación → Productos → **Revisión**. Ahí está la cola de los productos "
-        "que quedaron sin costo al migrar el catálogo. Cada uno pide su línea, el "
-        "modelo de precio y el costo, y el botón \"Aprobar\" lo activa."
+        "Menú Operación → Productos → **Revisión**. Ahí quedan las prendas creadas sin "
+        "costo (por ejemplo, desde una venta). Cada una pide su categoría, el modelo de "
+        "precio y el costo, y el botón \"Aprobar\" la activa."
     )
     pdf.tabla(
         ["Modelo de precio", "Qué significa"],
@@ -600,22 +646,23 @@ def construir() -> Path:
              "Se carga el costo y el sistema calcula los precios aplicando el margen. "
              "Es el caso normal."],
             ["Precio de lista",
-             "Se carga el precio de lista del original. Para los perfumes originales, "
-             "donde el precio no se deriva del costo."],
+             "Se carga el precio de etiqueta. Para prendas con precio fijo, donde el "
+             "precio no se deriva del costo."],
         ],
         [0.3, 0.7],
     )
     pdf.nota(
-        "Es la tarea pendiente más útil del sistema",
-        "Mientras un producto no tenga costo, el guardia de precio no puede protegerte "
-        "al venderlo: no tiene con qué comparar. Cada costo que cargás es una venta "
-        "futura que el sistema puede revisar.",
+        "Revisa los márgenes antes de la primera venta",
+        "La política de precios viene con los márgenes de otra tienda (+70 % en divisa "
+        "y +120 % a tasa BCV sobre el costo). Ajústalos a los tuyos en Ajustes → "
+        "Política: cambiarlos afecta a todas las ventas siguientes.",
+        alerta=True,
     )
     pdf.h2("El stock")
     pdf.p(
-        "El catálogo migrado vino con el stock en cero. Se puede ajustar desde la "
-        "pantalla de productos, y cada movimiento queda en un libro: siempre se puede "
-        "explicar de dónde salió cada unidad."
+        "Cada variante tiene su stock. Sube con las compras, baja con las ventas y se "
+        "puede ajustar desde la pantalla de productos; cada movimiento queda en un libro, "
+        "así que siempre se puede explicar de dónde salió cada unidad."
     )
 
     # ----------------------------------------------------------------------- 8
@@ -693,12 +740,12 @@ def construir() -> Path:
     # ---------------------------------------------------------------------- 10
     pdf.h1("SECCIÓN 11", "Recordatorios de cobro")
     pdf.p(
-        "Menú Principal → Recordatorios. Marfil arma el mensaje con el nombre del "
+        "Menú Principal → Recordatorios. El sistema arma el mensaje con el nombre del "
         "cliente, lo que debe y los datos para pagarte, y genera un enlace de WhatsApp "
         "con el número de esa persona. El envío lo hace una persona con un clic."
     )
     pdf.p(
-        "Podés enviarlos de a uno o preparar un lote para varios deudores desde "
+        "Puedes enviarlos de a uno o preparar un lote para varios deudores desde "
         "Cobranza, seleccionando a quiénes."
     )
     pdf.nota(
@@ -708,7 +755,7 @@ def construir() -> Path:
         "→ Datos de pago.",
     )
     pdf.p(
-        "Antes de enviar por lote, mirá la columna del último aviso en Cobranza. "
+        "Antes de enviar por lote, mira la columna del último aviso en Cobranza. "
         "Avisarle dos veces el mismo día a la misma persona cansa y hace que dejen de "
         "leer los mensajes."
     )
@@ -727,8 +774,9 @@ def construir() -> Path:
          "mercancía que entró del dinero que salió de caja, que son dos preguntas "
          "distintas."),
         ("Socios",
-         "El reparto entre los tres. Cada cuenta está ligada a su ficha de socio, así "
-         "que lo que corresponde se calcula solo."),
+         "El reparto de la utilidad. Mientras seas la única socia te corresponde el "
+         "100 %; si algún día se suma otra, el reparto se calcula según el capital de "
+         "cada una."),
         ("Reportes",
          "Informes descargables para revisar fuera del sistema o compartir."),
     ])
@@ -754,7 +802,7 @@ def construir() -> Path:
          "que hay de verdad. Puede sumar o restar."),
     ])
     pdf.p(
-        "Ponele siempre la fecha en que se movió la plata. Un movimiento cargado mal no "
+        "Ponle siempre la fecha en que se movió la plata. Un movimiento cargado mal no "
         "se borra: se anula con su motivo y deja de contar."
     )
     pdf.nota(
@@ -772,7 +820,7 @@ def construir() -> Path:
     pdf.vinetas([
         ("Conciliación",
          "Comprueba que las ventas, los pagos y el stock cuadren entre sí. Lo que "
-         "querés ver siempre es \"cuadra\"."),
+         "quieres ver siempre es \"cuadra\"."),
         ("Actividad",
          "Quién hizo qué y cuándo, incluidas todas las anulaciones y reversos con su "
          "motivo. Entre socios, esto evita conversaciones incómodas."),
@@ -784,7 +832,7 @@ def construir() -> Path:
     ])
     pdf.nota(
         "Si aparece un número rojo junto a Auditoría",
-        "Es la cantidad de asuntos críticos por revisar. Entrá y leé qué son. Casi "
+        "Es la cantidad de asuntos críticos por revisar. Entra y lee qué son. Casi "
         "siempre es un dato que falta, no un problema grave, pero acumularlos hace que "
         "los números del mes dejen de ser confiables.",
     )
@@ -792,7 +840,7 @@ def construir() -> Path:
     # ---------------------------------------------------------------------- 12
     pdf.h1("SECCIÓN 13", "Ajustes")
     pdf.p(
-        "Menú Gestión → Ajustes. Como administradores pueden tocar todo esto, así que "
+        "Menú Gestión → Ajustes. Como administradora puedes tocar todo esto, así que "
         "conviene saber qué hace cada cosa antes de cambiarla."
     )
     pdf.tabla(
@@ -812,10 +860,9 @@ def construir() -> Path:
              "a todas las ventas siguientes."],
             ["Usuarios",
              "Crear cuentas y regenerar códigos de activación."],
-            ["Importar Excel",
-             "Cargar el libro de ventas, pagos y gastos. Primero se revisa qué haría y "
-             "después se aplica; lo que ya está en la base no se duplica, y lo que el libro "
-             "marca en revisión no se carga."],
+            ["Atributos de producto",
+             "Talla, color y los que agregues. Sus valores sugeridos y el orden en que "
+             "aparecen en el nombre de cada prenda."],
             ["Automatizaciones",
              "El estado de las tareas diarias. Deberían estar todas en \"ok\"."],
             ["Mi contraseña",
@@ -830,28 +877,28 @@ def construir() -> Path:
         ["Lo que ves", "Qué significa y qué hacer"],
         [
             ["La página tarda muchísimo en abrir",
-             "El servidor estaba dormido. Esperá hasta un minuto sin recargar ni volver "
+             "El servidor estaba dormido. Espera hasta un minuto sin recargar ni volver "
              "a pulsar. Pasa solo en la primera carga después de un rato sin uso."],
             ["El botón de registrar venta está gris",
              "Falta elegir la moneda de cotización, o todavía no cargaste ninguna línea."],
             ["\"No hay stock suficiente\"",
-             "Marcá la casilla ámbar de venta sobre pedido. Y cargá el stock real del "
+             "Marca la casilla ámbar de venta sobre pedido. Y carga el stock real del "
              "producto cuando puedas."],
             ["No me deja guardar la venta y hay un recuadro rojo",
              "Es el guardia de precio. El recuadro dice exactamente qué pasa. Casi "
              "siempre es escribir el motivo del descuento."],
             ["\"El correo o la contraseña no coinciden\"",
-             "Revisá que no haya un espacio al final, sobre todo en el teléfono, donde "
+             "Revisa que no haya un espacio al final, sobre todo en el teléfono, donde "
              "el teclado lo agrega al autocompletar."],
             ["Los recordatorios están en gris",
              "Faltan los datos de pago. Ajustes → Datos de pago."],
             ["No me deja anular una venta",
-             "Tiene abonos sin reversar. Reversalos primero desde \"Ver abonos\"."],
+             "Tiene abonos sin reversar. Revérsalos primero desde \"Ver abonos\"."],
             ["El número rojo en \"Confirmar pagos\" no baja",
              "Hay pagos sin verificar contra el banco. No bloquean nada, pero mientras no "
              "se confirmen no hay constancia de que la plata llegó."],
             ["Un cliente aparece dos veces",
-             "Se crearon dos fichas de la misma persona. Avisá antes de seguir "
+             "Se crearon dos fichas de la misma persona. Avisa antes de seguir "
              "cargándole ventas: hay que fusionarlas para que la deuda quede en una."],
         ],
         [0.34, 0.66],
@@ -861,21 +908,21 @@ def construir() -> Path:
     pdf.h1("SECCIÓN 15", "Cuidados básicos")
     pdf.vinetas([
         ("Tu contraseña es tuya y no se comparte.",
-         "El sistema registra quién hizo cada operación. Si prestás tu acceso, lo que "
+         "El sistema registra quién hizo cada operación. Si prestas tu acceso, lo que "
          "haga esa persona queda a tu nombre."),
-        ("Registrá el mismo día.",
+        ("Registra el mismo día.",
          "Una venta o un abono anotado tres días después ya compite con la memoria. Y "
          "la fecha del formulario es la fecha real del hecho, no la del día en que lo "
-         "cargás: de eso depende la tasa con que se convierte."),
+         "cargas: de eso depende la tasa con que se convierte."),
         ("La referencia del pago no es opcional en la práctica.",
          "Es lo único que permite encontrar ese pago en el banco cuando algo no cuadra."),
-        ("Confirmá la tasa cada mañana.",
+        ("Confirma la tasa cada mañana.",
          "El sistema la captura solo, pero vale mirarla. Es el dato que más "
          "silenciosamente descuadra las cuentas."),
-        ("Al corregir, escribí un motivo que se entienda en tres meses.",
+        ("Al corregir, escribe un motivo que se entienda en tres meses.",
          "\"Error\" no explica nada. \"Cargada dos veces por equivocación\" sí."),
         ("Si algo te parece raro, no lo corrijas por tu cuenta.",
-         "Avisá primero. Un número que parece mal casi siempre es un dato que falta, y "
+         "Avisa primero. Un número que parece mal casi siempre es un dato que falta, y "
          "\"arreglarlo\" a mano tapa el problema real."),
     ])
     pdf.ln(3)
@@ -887,8 +934,8 @@ def construir() -> Path:
     pdf.set_text_color(*SUAVE)
     pdf.multi_cell(
         0, 5.2,
-        "Ante cualquier duda, hablá con Hidelberg antes de improvisar. Es más rápido "
-        "preguntar que deshacer.",
+        "Ante cualquier duda, consulta a quien te da soporte técnico antes de "
+        "improvisar. Es más rápido preguntar que deshacer.",
         new_x=XPos.LMARGIN, new_y=YPos.NEXT,
     )
 

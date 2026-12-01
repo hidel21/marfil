@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bot, CreditCard, FileSpreadsheet, KeyRound, Landmark, RefreshCw, Users } from "lucide-react";
+import { Bot, CreditCard, KeyRound, Landmark, RefreshCw, Tags, Users } from "lucide-react";
 import { Insignia, Tarjeta, Titulo } from "@/components/ui";
 import { useDatosPago } from "@/hooks/datos";
 
@@ -32,7 +32,7 @@ export default function Ajustes() {
             <Users className="size-5 text-marca" />
             <p className="mt-3 font-medium">Usuarios</p>
             <p className="mt-1 text-xs text-texto-suave">
-              Creá el perfil de un socio o vendedor. Cada uno elige su contraseña al
+              Crea el perfil de un socio o vendedor. Cada uno elige su contraseña al
               entrar.
             </p>
           </Tarjeta>
@@ -62,12 +62,12 @@ export default function Ajustes() {
           </Tarjeta>
         </Link>
 
-        <Link href="/ajustes/importar">
+        <Link href="/ajustes/atributos">
           <Tarjeta className="h-full transition hover:border-marca">
-            <FileSpreadsheet className="size-5 text-marca" />
-            <p className="mt-3 font-medium">Importar Excel</p>
+            <Tags className="size-5 text-marca" />
+            <p className="mt-3 font-medium">Atributos de producto</p>
             <p className="mt-1 text-xs text-texto-suave">
-              Cargar el libro de ventas y pagos sin duplicar lo que ya está.
+              Talla, color y los que necesites agregar: material, largo, estilo.
             </p>
           </Tarjeta>
         </Link>

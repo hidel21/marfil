@@ -42,7 +42,7 @@ export default function MiClave() {
       {yo?.debe_cambiar_password && (
         <div className="mb-4">
           <Aviso tono="ambar" titulo="Te toca elegir una contraseña propia">
-            La cuenta se creó con un código de un solo uso. Poné la tuya.
+            La cuenta se creó con un código de un solo uso. Pon la tuya.
           </Aviso>
         </div>
       )}
@@ -67,7 +67,7 @@ export default function MiClave() {
               required
             />
           </Campo>
-          <Campo etiqueta="Repetila" requerido>
+          <Campo etiqueta="Repítela" requerido>
             <Input
               type="password"
               value={repetir}

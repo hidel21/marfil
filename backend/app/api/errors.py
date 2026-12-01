@@ -55,14 +55,14 @@ class ErrorNegocio(Exception):
 class NoAutenticado(ErrorNegocio):
     estado_http = status.HTTP_401_UNAUTHORIZED
 
-    def __init__(self, mensaje: str = "Necesitás iniciar sesión.") -> None:
+    def __init__(self, mensaje: str = "Necesitas iniciar sesión.") -> None:
         super().__init__("NO_AUTENTICADO", mensaje)
 
 
 class SinPermiso(ErrorNegocio):
     estado_http = status.HTTP_403_FORBIDDEN
 
-    def __init__(self, mensaje: str = "No tenés permiso para esto.") -> None:
+    def __init__(self, mensaje: str = "No tienes permiso para esto.") -> None:
         super().__init__("SIN_PERMISO", mensaje)
 
 
@@ -86,7 +86,7 @@ class SoloLectura(ErrorNegocio):
         super().__init__(
             "SOLO_LECTURA",
             "El sistema está en modo solo lectura.",
-            sugerencia="Es el interruptor de emergencia de la migración. Avisale a un socio.",
+            sugerencia="Es el interruptor de emergencia de la migración. Avísale a un socio.",
         )
 
 
@@ -115,7 +115,7 @@ def registrar_manejadores(app) -> None:  # noqa: ANN001
     from fastapi.exceptions import RequestValidationError
     from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-    log = logging.getLogger("marfil")
+    log = logging.getLogger("zafiro")
 
     @app.exception_handler(ErrorNegocio)
     async def _negocio(_: Request, exc: ErrorNegocio) -> RespuestaMarfil:

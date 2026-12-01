@@ -8,6 +8,7 @@ cada uno para el nivel elegido.
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 
 from fastapi import APIRouter, Query
@@ -17,6 +18,7 @@ from sqlalchemy import text
 from app.api.deps import AdminOVendedor, PuedeEscribir, SesionDb, SoloAdmin, Usuario
 from app.core.normalizacion import clave_nombre
 from app.schemas.comun import Esquema, Money
+from app.services import atributos as atributos_svc
 
 router = APIRouter(prefix="/productos", tags=["productos"])
 
@@ -108,8 +110,13 @@ def sugerencias(
 
 
 class AltaRapidaEntrada(BaseModel):
-    nombre: str = Field(min_length=2, max_length=200)
+    #: El nombre del modelo («Vestido Lino»). Con atributos, el producto se llama
+    #: «Vestido Lino · M · Verde esmeralda»: cada combinación es su propia variante.
+    nombre: str = Field(min_length=2, max_length=160)
     costo_usd: Decimal | None = Field(default=None, ge=0)
+    #: La categoría de la prenda (vestidos, blusas...). Se guarda en `linea`.
+    linea: str | None = Field(default=None, max_length=80)
+    atributos: dict[str, str] | None = None
 
 
 @router.post("/alta-rapida", status_code=201)
@@ -120,14 +127,13 @@ def alta_rapida(datos: AltaRapidaEntrada, db: SesionDb, actual: AdminOVendedor, 
     el mismo tipeo dos veces no genera dos borradores. El costo es opcional: sin
     costo el producto queda en revision, que es trabajo visible, no un error.
     """
-    clave = clave_nombre(datos.nombre)
-    existente = db.execute(
-        text(
-            "SELECT id, nombre, estado::text AS estado FROM productos "
-            "WHERE nombre_normalizado = :k AND estado <> 'fusionado' LIMIT 1"
-        ),
-        {"k": clave},
-    ).one_or_none()
+    atributos = atributos_svc.normalizar(db, datos.atributos)
+    nombre = atributos_svc.componer_nombre(datos.nombre, atributos)
+    # La identidad de una variante es modelo + atributos, no su nombre normalizado:
+    # «Top · S · Negro» y «Tops · Negro» normalizan igual y son prendas distintas.
+    existente = atributos_svc.buscar_variante(db, datos.nombre, atributos)
+    if existente is None:
+        atributos_svc.exigir_nombre_libre(db, nombre)
     if existente:
         return {
             "producto_id": existente.id,
@@ -139,13 +145,18 @@ def alta_rapida(datos: AltaRapidaEntrada, db: SesionDb, actual: AdminOVendedor, 
     estado = "activo" if datos.costo_usd is not None else "borrador_por_revisar"
     nuevo = db.execute(
         text(
-            "INSERT INTO productos (nombre, costo_usd, estado, origen_alta, "
-            "creado_por_usuario_id, notas, costo, precio_divisa, precio_bcv, stock, "
-            "precio_unitario, precio_original, precio_team, precio_revendedor) "
-            "VALUES (:n, :c, :e, 'venta_rapida', :u, :notas, 0,0,0,0,0,0,0,0) RETURNING id"
+            "INSERT INTO productos (nombre, nombre_base, atributos, linea, costo_usd, "
+            "estado, origen_alta, creado_por_usuario_id, notas, costo, precio_divisa, "
+            "precio_bcv, stock, precio_unitario, precio_original, precio_team, "
+            "precio_revendedor) "
+            "VALUES (:n, :base, CAST(:attrs AS jsonb), :linea, :c, :e, 'venta_rapida', :u, "
+            ":notas, 0,0,0,0,0,0,0,0) RETURNING id"
         ),
         {
-            "n": datos.nombre.strip(),
+            "n": nombre,
+            "base": atributos_svc.componer_nombre(datos.nombre, {}),
+            "attrs": json.dumps(atributos, ensure_ascii=False),
+            "linea": (datos.linea or "").strip() or None,
             "c": datos.costo_usd,
             "e": estado,
             "u": actual.id,
@@ -159,7 +170,7 @@ def alta_rapida(datos: AltaRapidaEntrada, db: SesionDb, actual: AdminOVendedor, 
     db.commit()
     return {
         "producto_id": nuevo,
-        "nombre": datos.nombre.strip(),
+        "nombre": nombre,
         "estado": estado,
         "ya_existia": False,
     }
@@ -278,6 +289,9 @@ def fusionar(
 
 class ProductoActualizar(BaseModel):
     nombre: str | None = Field(default=None, min_length=2, max_length=200)
+    #: Cambiar el modelo o los atributos recompone el nombre de la variante.
+    nombre_base: str | None = Field(default=None, min_length=2, max_length=160)
+    atributos: dict[str, str] | None = None
     linea: str | None = Field(default=None, max_length=80)
     categoria: str | None = Field(default=None, max_length=80)
     costo_usd: Decimal | None = Field(default=None, ge=0)
@@ -303,7 +317,10 @@ def actualizar(
 
     existe = db.execute(
         text(
-            "SELECT id, nombre, es_original FROM productos WHERE id = :i AND estado <> 'fusionado'"
+            # FOR UPDATE: entre comprobar que no tiene movimientos y cambiarle la talla,
+            # una venta no puede colarse sobre la variante.
+            "SELECT id, nombre, es_original, nombre_base, atributos FROM productos "
+            "WHERE id = :i AND estado <> 'fusionado' FOR UPDATE"
         ),
         {"i": producto_id},
     ).one_or_none()
@@ -312,6 +329,43 @@ def actualizar(
     cambios = datos.model_dump(exclude_unset=True)
     if not cambios:
         return {"producto_id": producto_id}
+    # El nombre es siempre la composición del modelo y sus atributos: un "nombre" a
+    # secas se toma como el nombre del modelo, tenga atributos o no. Así `nombre_base`
+    # no queda viejo si después se le agrega una talla.
+    if "nombre" in cambios and "nombre_base" not in cambios:
+        cambios["nombre_base"] = cambios.pop("nombre")
+    cambios.pop("nombre", None)
+    if "nombre_base" in cambios or "atributos" in cambios:
+        actuales = atributos_svc.ordenar(db, dict(existe.atributos))
+        atributos_nuevos = (
+            atributos_svc.normalizar(db, cambios["atributos"])
+            if "atributos" in cambios
+            else actuales
+        )
+        if atributos_nuevos != actuales and atributos_svc.tiene_movimientos(
+            db, producto_id
+        ):
+            from app.api.errors import Conflicto
+
+            raise Conflicto(
+                "ATRIBUTOS_CON_MOVIMIENTOS",
+                "Esta variante ya se vendió o se compró: cambiarle la talla o el color "
+                "reescribiría ese historial.",
+                sugerencia="Crea la variante nueva y descataloga esta si ya no se ofrece.",
+            )
+        base = cambios.pop("nombre_base", None) or existe.nombre_base or existe.nombre
+        if atributos_svc.buscar_variante(db, base, atributos_nuevos, excluir_id=producto_id):
+            from app.api.errors import Conflicto
+
+            raise Conflicto(
+                "VARIANTE_EXISTE",
+                "Ya hay otra prenda con ese modelo y esos atributos.",
+                sugerencia="Si es la misma, descataloga una de las dos.",
+            )
+        cambios["nombre"] = atributos_svc.componer_nombre(base, atributos_nuevos)
+        atributos_svc.exigir_nombre_libre(db, cambios["nombre"], excluir_id=producto_id)
+        cambios["nombre_base"] = atributos_svc.componer_nombre(base, {})
+        cambios["atributos"] = atributos_nuevos
     if cambios.get("modelo_precio") == "lista" and cambios.get("precio_original_usd") is None:
         actual_lista = db.execute(
             text("SELECT precio_original_usd FROM productos WHERE id=:i"),
@@ -320,11 +374,12 @@ def actualizar(
         if actual_lista is None:
             raise ErrorNegocio(
                 "LISTA_SIN_PRECIO",
-                "Un perfume original necesita su precio de lista.",
+                "Un producto con precio de lista necesita ese precio.",
                 campo="precio_original_usd",
             )
     permitidos = {
         "nombre",
+        "nombre_base",
         "linea",
         "categoria",
         "costo_usd",
@@ -335,6 +390,9 @@ def actualizar(
         "notas",
     }
     asignaciones, params = [], {"id": producto_id, "usuario": actual.id}
+    if "atributos" in cambios:
+        asignaciones.append("atributos = CAST(:atributos AS jsonb)")
+        params["atributos"] = json.dumps(cambios["atributos"], ensure_ascii=False)
     for campo, valor in cambios.items():
         if campo in permitidos:
             asignaciones.append(f"{campo} = :{campo}")

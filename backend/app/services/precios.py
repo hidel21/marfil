@@ -61,7 +61,7 @@ class PrecioPolitica:
     """Lo que el negocio deberia cobrar por esta linea, y con que base."""
 
     precio_usd: Decimal | None
-    #: El precio del OTRO nivel, para poder ofrecer "cambiá el nivel" como salida.
+    #: El precio del OTRO nivel, para poder ofrecer "cambia el nivel" como salida.
     precio_alternativo_usd: Decimal | None
     nivel_alternativo: str | None
     base: str
@@ -203,7 +203,7 @@ def evaluar_precio(
                 codigo=CODIGO_PRECIO_BAJO_COSTO,
                 mensaje=(
                     f"Estás cobrando ${cobrado} y el producto cuesta ${cuantizar(costo)}: "
-                    f"perdés ${perdida} por unidad."
+                    f"pierdes ${perdida} por unidad."
                 ),
                 bloqueante=True,
                 exige_admin=True,
@@ -248,7 +248,7 @@ def evaluar_precio(
                 Advertencia(
                     codigo=CODIGO_PRECIO_NIVEL_INCORRECTO,
                     mensaje=(
-                        f"Declarás {nombre_declarado} pero el precio es el de "
+                        f"Declaras {nombre_declarado} pero el precio es el de "
                         f"{nombre_otro}: ${cobrado} en vez de ${politica.precio_usd}. "
                         f"Diferencia ${diferencia}."
                     ),
@@ -263,9 +263,9 @@ def evaluar_precio(
                         "moneda_sugerida": politica.nivel_alternativo,
                     },
                     sugerencia=(
-                        f"Lo más probable es que la venta sea {nombre_otro}: cambiá la "
+                        f"Lo más probable es que la venta sea {nombre_otro}: cambia la "
                         f"moneda y el registro queda correcto. Si de verdad es "
-                        f"{nombre_declarado} con descuento, poné el motivo."
+                        f"{nombre_declarado} con descuento, pon el motivo."
                     ),
                 )
             )
@@ -313,7 +313,7 @@ def evaluar_precio(
                     codigo=CODIGO_PRECIO_SOBRE_POLITICA,
                     mensaje=(
                         f"El precio está {desviacion * 100:.1f} % por encima de la "
-                        f"política (${politica.precio_usd}). Revisá que no sea un tipeo."
+                        f"política (${politica.precio_usd}). Revisa que no sea un tipeo."
                     ),
                     bloqueante=False,
                     detalles=detalles,
@@ -328,7 +328,7 @@ def evaluar_precio(
                 mensaje="Este producto no tiene costo cargado: no puedo validar el precio.",
                 bloqueante=False,
                 detalles={"base": politica.base},
-                sugerencia="Cargá el costo cuando lo sepas y el producto sale de revisión.",
+                sugerencia="Carga el costo cuando lo sepas y el producto sale de revisión.",
             )
         )
 

@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fpdf import FPDF
+
+#: La gema de la marca, en PNG: fpdf2 no dibuja el SVG con máscara.
+GEMA = Path(__file__).with_name("zafiro-gema.png")
 
 
 def _texto(valor: object) -> str:
@@ -14,15 +19,23 @@ def generar_recibo(datos: dict) -> bytes:
     pdf = FPDF(format=(148, 210))
     pdf.set_auto_page_break(auto=True, margin=14)
     pdf.add_page()
-    pdf.set_fill_color(45, 52, 58)
+    # Cabecera de la marca: esmeralda noche, la gema champán y la franja vinotinto.
+    pdf.set_fill_color(7, 61, 50)
     pdf.rect(0, 0, 148, 28, "F")
-    pdf.set_text_color(255, 250, 232)
-    pdf.set_font("Helvetica", "B", 20)
-    pdf.set_xy(12, 8)
-    pdf.cell(0, 8, "MARFIL")
-    pdf.set_font("Helvetica", "", 8)
+    pdf.set_fill_color(107, 30, 46)
+    pdf.rect(0, 28, 148, 1.4, "F")
+    pdf.image(str(GEMA), x=120, y=5, w=18)
+    pdf.set_text_color(246, 241, 234)
+    pdf.set_font("Helvetica", "", 19)
+    pdf.set_char_spacing(4)
+    pdf.set_xy(12, 7)
+    pdf.cell(0, 9, "ZAFIRO")
+    pdf.set_char_spacing(1.5)
+    pdf.set_text_color(184, 155, 106)
+    pdf.set_font("Helvetica", "", 7.5)
     pdf.set_xy(12, 17)
-    pdf.cell(0, 5, "PARFUM DE L'AME · COMPROBANTE DE ABONO")
+    pdf.cell(0, 5, "SHOP · COMPROBANTE DE ABONO")
+    pdf.set_char_spacing(0)
     pdf.set_text_color(48, 53, 58)
     pdf.set_y(38)
     pdf.set_font("Helvetica", "B", 12)
@@ -56,7 +69,7 @@ def generar_recibo(datos: dict) -> bytes:
     pdf.multi_cell(
         0,
         5,
-        "Comprobante generado por Sistema Marfil. Los montos se conservan en "
+        "Comprobante generado por Zafiro Shop. Los montos se conservan en "
         "el libro de pagos y no pueden editarse.",
     )
     return bytes(pdf.output())

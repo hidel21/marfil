@@ -1,9 +1,13 @@
+# Zafiro Shop en Render: un solo servicio Docker (API + frontend estático) contra Neon.
+# Se despliega desde la rama `zafiro`. Las variables con `sync: false` se cargan a mano
+# en el panel de Render al crear el servicio; nunca van en el repositorio.
 services:
   - type: web
-    name: marfil-sistema
+    name: zafiro-shop
     runtime: docker
     plan: free
     region: virginia
+    branch: zafiro
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/salud
@@ -11,16 +15,23 @@ services:
     envVars:
       - key: ENTORNO
         value: produccion
+      # Cadena de conexión del proyecto de Neon de Zafiro (no el de Marfil).
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: JOB_SECRET
         generateValue: true
+      # La administradora. Se activa una sola vez, en el primer arranque.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_NOMBRE
+        value: Ariana Valbuena
       - key: ADMIN_INITIAL_PASSWORD
         sync: false
+      # Si Render le asigna otra URL al servicio, se corrige aquí.
       - key: CORS_ORIGENES
-        value: https://marfil-sistema.onrender.com
+        value: https://zafiro-shop.onrender.com
       - key: JOBS_HABILITADOS
         value: "false"
       - key: ZONA_HORARIA

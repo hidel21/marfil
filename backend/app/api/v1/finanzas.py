@@ -105,10 +105,12 @@ def socios(db: SesionDb, actual: SoloAdmin):
             text(
                 """
             SELECT s.id, s.nombre, s.capital_invertido, s.usuario_id, u.email,
-                   CASE WHEN :capital > 0 THEN s.capital_invertido / :capital ELSE 0 END
-                     AS participacion,
-                   CASE WHEN :capital > 0 THEN :utilidad * s.capital_invertido / :capital ELSE 0 END
-                     AS utilidad_estimada_usd
+                   -- Sin capital cargado, partes iguales. Con una sola socia eso es el
+                   -- 100 %: antes daba 0 %, como si la duena no se llevara nada.
+                   CASE WHEN :capital > 0 THEN s.capital_invertido / :capital
+                        ELSE 1.0 / count(*) OVER () END AS participacion,
+                   CASE WHEN :capital > 0 THEN :utilidad * s.capital_invertido / :capital
+                        ELSE :utilidad / count(*) OVER () END AS utilidad_estimada_usd
               FROM socios s LEFT JOIN usuarios u ON u.id = s.usuario_id ORDER BY s.nombre
             """
             ),

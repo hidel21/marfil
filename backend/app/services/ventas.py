@@ -224,7 +224,7 @@ def crear(sesion: Session, entrada: VentaEntrada, *, usuario_id: int, es_admin: 
             "SOBREVENTA_SIN_CONFIRMAR",
             f"No hay stock suficiente para {faltantes}.",
             sugerencia=(
-                "Si es una venta sobre pedido, confirmá y queda registrada como tal. "
+                "Si es una venta sobre pedido, confirma y queda registrada como tal. "
                 "El stock puede quedar en negativo: es más honesto que no poder vender."
             ),
             detalles={"lineas": sobrevendidas},
@@ -300,7 +300,7 @@ def crear(sesion: Session, entrada: VentaEntrada, *, usuario_id: int, es_admin: 
                 raise ErrorNegocio(
                     "STOCK_INSUFICIENTE",
                     f"Alguien más vendió {linea['producto']} mientras cargabas esta venta.",
-                    sugerencia="Refrescá y volvé a intentar, o marcala como venta sobre pedido.",
+                    sugerencia="Refresca y vuelve a intentar, o márcala como venta sobre pedido.",
                 )
         else:
             sesion.execute(
@@ -431,7 +431,7 @@ def anular(
             "VENTA_CON_ABONOS",
             f"La venta {venta.codigo} tiene {abonos} abono(s) sin reversar.",
             sugerencia=(
-                "Reversá cada abono con su motivo y después anulá la venta. Anularla "
+                "Reversa cada abono con su motivo y después anula la venta. Anularla "
                 "ahora dejaría ese dinero cobrado contra una venta que ya no vale."
             ),
         )
