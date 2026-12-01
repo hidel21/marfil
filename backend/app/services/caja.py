@@ -144,8 +144,44 @@ def resumen(
         .all()
     )
 
+    # Lo cobrado que nadie comparó todavía contra el banco. Cuenta en el saldo (la
+    # deuda de la clienta ya bajó), pero no es plata confirmada: se muestra aparte para
+    # que «tengo X» no incluya pagos que quizá nunca llegaron.
+    por_verificar = sesion.execute(
+        text(
+            """
+            SELECT COALESCE(sum(p.monto_usd), 0) FROM pagos p
+             WHERE p.tipo = 'abono'
+               AND NOT EXISTS (SELECT 1 FROM pagos r WHERE r.anula_pago_id = p.id)
+               AND NOT EXISTS (SELECT 1 FROM verificaciones_pago vp WHERE vp.pago_id = p.id)
+            """
+        )
+    ).scalar_one()
+    # Cuánto se movió en cada moneda, en esa moneda. No es un saldo por cuenta: el
+    # sistema no registra cuando se cambian bolívares por dólares.
+    por_moneda = (
+        sesion.execute(
+            text(
+                f"""
+                SELECT moneda,
+                       sum(sign(monto_usd) * abs(monto_moneda)) AS neto,
+                       count(*) AS movimientos
+                  FROM v_caja_movimientos WHERE {donde}
+                 GROUP BY moneda ORDER BY moneda
+                """
+            ),
+            params,
+        )
+        .mappings()
+        .all()
+    )
+    saldo = _saldo_hasta(sesion, None, antes=False)
+
     return {
-        "saldo_actual_usd": _saldo_hasta(sesion, None, antes=False),
+        "saldo_actual_usd": saldo,
+        "por_verificar_usd": por_verificar,
+        "confirmado_usd": saldo - por_verificar,
+        "por_moneda": [dict(f) for f in por_moneda],
         "periodo": {
             "desde": desde,
             "hasta": hasta,

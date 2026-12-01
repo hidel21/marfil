@@ -222,11 +222,8 @@ def crear(sesion: Session, entrada: VentaEntrada, *, usuario_id: int, es_admin: 
         faltantes = ", ".join(f"{x['producto']} (hay {x['stock_actual']})" for x in sobrevendidas)
         raise ErrorNegocio(
             "SOBREVENTA_SIN_CONFIRMAR",
-            f"No hay stock suficiente para {faltantes}.",
-            sugerencia=(
-                "Si es una venta sobre pedido, confirma y queda registrada como tal. "
-                "El stock puede quedar en negativo: es más honesto que no poder vender."
-            ),
+            f"No hay suficientes unidades de {faltantes}.",
+            sugerencia="Revisa la cantidad, o marca que es una venta por encargo.",
             detalles={"lineas": sobrevendidas},
         )
 

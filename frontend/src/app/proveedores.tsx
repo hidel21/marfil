@@ -27,7 +27,7 @@ export function Proveedores({ children }: { children: ReactNode }) {
     <QueryClientProvider client={qc}>
       <ProveedorSesion>
         {children}
-        <Toaster position="top-right" richColors closeButton />
+        <Toaster position="top-center" richColors closeButton duration={7000} toastOptions={{ style: { fontSize: "15px" } }} />
       </ProveedorSesion>
     </QueryClientProvider>
   );

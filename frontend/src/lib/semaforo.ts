@@ -25,21 +25,21 @@ export const TONO_SEMAFORO: Record<Semaforo, Tono> = {
   al_dia: "ok",
 };
 
+/** En palabras de la tienda: «Moroso» o «Incobrable» no le dicen nada a nadie. */
 export const ETIQUETA_SEMAFORO: Record<Semaforo, string> = {
-  incobrable: "Incobrable",
-  moroso: "Moroso",
-  vencido: "Vencido",
-  por_vencer: "Por vencer",
+  incobrable: "Más de 90 días de atraso",
+  moroso: "Más de 15 días de atraso",
+  vencido: "Atrasada",
+  por_vencer: "Vence pronto",
   al_dia: "Al día",
 };
 
 /** Qué significa cada estado, en una frase. Va en el tooltip de la insignia. */
 export const EXPLICACION_SEMAFORO: Record<Semaforo, string> = {
-  incobrable: "Más de 90 días de atraso. Sale de la cobranza esperada, no del libro.",
+  incobrable: "Más de 90 días sin pagar. Es difícil que pague, pero la deuda sigue anotada.",
   moroso: "Más de 15 días de atraso.",
   vencido: "Entre 1 y 15 días de atraso.",
-  por_vencer:
-    "Vence en los próximos 3 días. Es el único momento en que avisar evita la mora en vez de perseguirla.",
+  por_vencer: "Le toca pagar en los próximos 3 días: es el mejor momento para recordarle.",
   al_dia: "Sin saldo, o todavía no vence.",
 };
 

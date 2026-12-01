@@ -176,7 +176,7 @@ def listar(
                    p.moneda::text AS moneda, p.monto_moneda, p.tasa_aplicada, p.monto_usd,
                    p.canal::text AS canal, p.referencia,
                    p.origen_tasa::text AS origen_tasa,
-                   p.confianza_tasa::text AS confianza_tasa, p.motivo, p.notas
+                   p.confianza_tasa::text AS confianza_tasa, p.motivo, p.notas, p.anula_pago_id
             FROM pagos p JOIN ventas v ON v.id = p.venta_id
             JOIN clientes c ON c.id = v.cliente_id
             WHERE {" AND ".join(condiciones)}

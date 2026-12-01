@@ -128,8 +128,8 @@ function AnalisisVentas() {
 
   return (
     <>
-      <Titulo detalle="Cuánto se vende y se cobra en el período que elijas, con el corte que necesites. Todo lo de abajo responde a estos filtros.">
-        Análisis
+      <Titulo detalle="Cuánto vendiste y cuánto te pagaron en las fechas que elijas. Puedes filtrar por prenda, clienta o forma de pago.">
+        Ventas y cobros
       </Titulo>
 
       {/* Una fila de filtros, arriba de todo y antes que cualquier número. */}

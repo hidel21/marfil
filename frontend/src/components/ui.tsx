@@ -109,11 +109,11 @@ export const claseInput =
   "min-h-11 w-full rounded-xl border border-borde bg-white px-3.5 py-2.5 text-base sm:text-sm " +
   "outline-none transition placeholder:text-texto-suave/70 focus:border-acento focus:ring-3 focus:ring-acento/15";
 
-export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
+export function Input(props: React.ComponentProps<"input">) {
   return <input {...props} className={clsx(claseInput, props.className)} />;
 }
 
-export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
+export function Select(props: React.ComponentProps<"select">) {
   return <select {...props} className={clsx(claseInput, props.className)} />;
 }
 
@@ -184,7 +184,7 @@ export function Titulo({
 export function Tabla({ children }: { children: ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-borde bg-superficie shadow-[0_12px_34px_-30px_rgba(45,52,58,0.5)]">
-      <table className="w-full min-w-[40rem] text-sm">{children}</table>
+      <table className="w-full min-w-[32rem] text-sm">{children}</table>
     </div>
   );
 }
@@ -219,5 +219,84 @@ export function Td({
     >
       {children}
     </td>
+  );
+}
+
+/**
+ * Cuando una lista no se pudo cargar.
+ *
+ * Sin esto, un corte de conexión se veía igual que una lista vacía: «no hay deudas»
+ * cuando en realidad no se pudo preguntar. Para quien cobra, esa diferencia es plata.
+ */
+export function ErrorCarga({
+  que,
+  onReintentar,
+}: {
+  /** «las deudas», «las prendas»... */
+  que: string;
+  onReintentar?: () => void;
+}) {
+  return (
+    <Aviso
+      tono="critico"
+      titulo={`No pudimos cargar ${que}`}
+      accion={
+        onReintentar && (
+          <Boton variante="secundario" onClick={onReintentar}>
+            Volver a intentar
+          </Boton>
+        )
+      }
+    >
+      Revisa tu conexión a internet y vuelve a intentar. Lo que ya estaba guardado no se
+      perdió.
+    </Aviso>
+  );
+}
+
+/**
+ * Una pregunta con pocas respuestas, como botones grandes en vez de un desplegable.
+ *
+ * En el teléfono un `<select>` esconde las opciones detrás de un toque más; con dos o
+ * tres respuestas («Pagó todo», «Pagó una parte», «Paga después») es mejor verlas.
+ */
+export function Opciones<T extends string>({
+  valor,
+  opciones,
+  onCambiar,
+  columnas = 2,
+}: {
+  valor: T | "";
+  opciones: Array<{ valor: T; etiqueta: string; detalle?: string }>;
+  onCambiar: (v: T) => void;
+  columnas?: 2 | 3;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      className={clsx("grid gap-2", columnas === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}
+    >
+      {opciones.map((o) => {
+        const activa = o.valor === valor;
+        return (
+          <button
+            key={o.valor}
+            type="button"
+            role="radio"
+            aria-checked={activa}
+            onClick={() => onCambiar(o.valor)}
+            className={clsx(
+              "min-h-12 rounded-xl border px-4 py-3 text-left transition",
+              activa
+                ? "border-marca bg-marca-suave text-marca ring-2 ring-marca/20"
+                : "border-borde bg-white hover:border-marca/50",
+            )}
+          >
+            <span className="block text-sm font-semibold">{o.etiqueta}</span>
+            {o.detalle && <span className="mt-0.5 block text-xs text-texto-suave">{o.detalle}</span>}
+          </button>
+        );
+      })}
+    </div>
   );
 }

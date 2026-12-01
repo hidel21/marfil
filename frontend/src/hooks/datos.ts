@@ -173,10 +173,11 @@ export function useCrearVenta() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (cuerpo: unknown) => api.post<Record<string, unknown>>("/ventas", cuerpo),
+    // Una venta puede traer su pago: mueve deudas, stock, caja y el inicio a la vez.
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["cobranza"] });
-      qc.invalidateQueries({ queryKey: ["ventas"] });
-      qc.invalidateQueries({ queryKey: ["auditoria"] });
+      for (const clave of ["cobranza", "ventas", "auditoria", "clientes", "productos", "dashboard", "caja", "pagos"]) {
+        qc.invalidateQueries({ queryKey: [clave] });
+      }
     },
   });
 }
@@ -210,8 +211,9 @@ export function useRegistrarPago() {
   return useMutation({
     mutationFn: (cuerpo: unknown) => api.post<Record<string, unknown>>("/pagos", cuerpo),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["cobranza"] });
-      qc.invalidateQueries({ queryKey: ["ventas"] });
+      for (const clave of ["cobranza", "ventas", "clientes", "dashboard", "caja", "pagos"]) {
+        qc.invalidateQueries({ queryKey: [clave] });
+      }
     },
   });
 }
@@ -348,8 +350,7 @@ export function useCrearGasto() {
   return useMutation({
     mutationFn: (cuerpo: unknown) => api.post("/gastos", cuerpo),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["gastos"] });
-      qc.invalidateQueries({ queryKey: ["finanzas"] });
+      for (const clave of ["gastos", "finanzas", "caja", "dashboard"]) qc.invalidateQueries({ queryKey: [clave] });
     },
   });
 }
@@ -545,6 +546,7 @@ export function usePagosDeVenta(ventaId: number | null) {
           canal: string | null;
           referencia: string | null;
           motivo: string | null;
+          anula_pago_id: number | null;
         }[]
       >("/pagos", { venta_id: ventaId ?? undefined }),
     enabled: ventaId != null,
@@ -739,5 +741,18 @@ export function useGuardarAtributo() {
     mutationFn: ({ id, ...cuerpo }: { id?: number; nombre?: string; valores?: string[]; orden?: number; activo?: boolean }) =>
       id ? api.put(`/atributos/${id}`, cuerpo) : api.post<{ atributo_id: number }>("/atributos", cuerpo),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["atributos"] }),
+  });
+}
+
+/** Fijar cuántas unidades hay de una prenda. Queda como movimiento, con su motivo. */
+export function useAjustarStock() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, stock_nuevo, motivo }: { id: number; stock_nuevo: number; motivo: string }) =>
+      api.post(`/productos/${id}/ajustar-stock`, { stock_nuevo, motivo }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["productos"] });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 }

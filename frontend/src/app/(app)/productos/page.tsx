@@ -4,24 +4,22 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Ban, Plus, RotateCcw, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { Dinero } from "@/components/dinero";
 import {
   Boton,
   Campo,
   Cargando,
+  ErrorCarga,
   Input,
   Insignia,
-  Tabla,
-  Td,
   Tarjeta,
-  Th,
   Titulo,
   Vacio,
 } from "@/components/ui";
 import { useSesion } from "@/hooks/sesion";
 import { FalloApi, api } from "@/lib/api";
-import { useAltaRapida, useAtributos, useCambiarEstadoProducto } from "@/hooks/datos";
+import { useAjustarStock, useAltaRapida, useAtributos, useCambiarEstadoProducto } from "@/hooks/datos";
 import { useQuery } from "@tanstack/react-query";
 
 type ProductoFila = {
@@ -36,6 +34,9 @@ type ProductoFila = {
   sin_base_de_precio: boolean;
 };
 
+/** Lo que devuelve el servidor por defecto: si se llega, hay más prendas que buscar. */
+const LIMITE = 100;
+
 export default function PaginaProductos() {
   return (
     <Suspense fallback={<Cargando />}>
@@ -44,210 +45,250 @@ export default function PaginaProductos() {
   );
 }
 
+/**
+ * Prendas: el catálogo de la tienda.
+ *
+ * En tarjetas y no en tabla: la tabla de siete columnas se desplazaba de lado en el
+ * teléfono. Cada prenda dice lo que importa para vender: cuántas hay y a cuánto se
+ * vende en bolívares y en dólares.
+ */
 function Productos() {
   const params = useSearchParams();
   const { yo } = useSesion();
   const [q, setQ] = useState("");
   const [sinCosto, setSinCosto] = useState(params.get("sin_costo") === "1");
-  // Los descatalogados se piden aparte porque el listado ya no los trae: si
-  // siguieran apareciendo al vender, descatalogar no serviría de nada.
-  const [verDescatalogados, setVerDescatalogados] = useState(false);
+  // Las ocultas se piden aparte: si siguieran apareciendo al vender, ocultarlas no
+  // serviría de nada.
+  const [verOcultas, setVerOcultas] = useState(false);
   const [creando, setCreando] = useState(false);
 
   const productos = useQuery({
-    queryKey: ["productos", "lista", q, sinCosto, verDescatalogados],
+    queryKey: ["productos", "lista", q, sinCosto, verOcultas],
     queryFn: () =>
       api.get<ProductoFila[]>("/productos", {
         q: q.trim() || undefined,
         sin_costo: sinCosto || undefined,
-        incluir_descatalogados: verDescatalogados || undefined,
+        incluir_descatalogados: verOcultas || undefined,
       }),
     staleTime: 60_000,
   });
 
   const filas = productos.data ?? [];
+  const esAdmin = yo?.rol === "admin";
+  const hayFiltro = Boolean(q.trim() || sinCosto);
 
   return (
     <>
-      <Titulo detalle="Los precios se calculan desde el costo y la política, no se teclean." accion={yo?.rol === "admin" ? <div className="flex flex-wrap gap-2"><Link href="/productos/revision" className="inline-flex min-h-11 items-center rounded-xl border border-borde px-4 text-sm font-semibold">Revisar pendientes</Link><Boton onClick={() => setCreando((v) => !v)}><Plus className="size-4" />Nueva prenda</Boton></div> : undefined}>
-        Productos
+      <Titulo
+        detalle="El precio se calcula solo desde lo que te costó cada prenda."
+        accion={
+          esAdmin ? (
+            <div className="flex flex-wrap gap-2">
+              <Link href="/productos/revision" className="inline-flex min-h-11 items-center rounded-xl border border-borde px-4 text-sm font-semibold">
+                Prendas sin costo
+              </Link>
+              <Boton onClick={() => setCreando((v) => !v)}>
+                <Plus className="size-4" />
+                Nueva prenda
+              </Boton>
+            </div>
+          ) : undefined
+        }
+      >
+        Prendas
       </Titulo>
 
       {creando && <FormularioProducto onCerrar={() => setCreando(false)} />}
 
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Input
-          placeholder="Buscar…"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="max-w-xs"
-        />
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={sinCosto}
-            onChange={(e) => setSinCosto(e.target.checked)}
-          />
-          Sin costo cargado
+      <div className="mb-4 space-y-3">
+        <label className="relative block">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-texto-suave" />
+          <Input placeholder="Buscar prenda por nombre" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" aria-label="Buscar prenda" />
         </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={verDescatalogados}
-            onChange={(e) => setVerDescatalogados(e.target.checked)}
-          />
-          Ver descatalogados
-        </label>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <label className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" className="size-4" checked={sinCosto} onChange={(e) => setSinCosto(e.target.checked)} />
+            Solo las que no tienen costo
+          </label>
+          <label className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" className="size-4" checked={verOcultas} onChange={(e) => setVerOcultas(e.target.checked)} />
+            Mostrar también las ocultas
+          </label>
+        </div>
       </div>
 
-      {productos.isLoading ? (
-        <Cargando />
+      {productos.isError ? (
+        <ErrorCarga que="las prendas" onReintentar={() => productos.refetch()} />
+      ) : productos.isLoading ? (
+        <Cargando que="Cargando prendas" />
       ) : filas.length === 0 ? (
-        <Vacio titulo="Ningún producto coincide" />
+        hayFiltro ? (
+          <Vacio titulo="No encontramos esa prenda" detalle="Revisa cómo la escribiste o quita los filtros." />
+        ) : (
+          <Vacio titulo="Todavía no tienes prendas" detalle="Toca «Nueva prenda» para cargar la primera." />
+        )
       ) : (
-        <Tabla>
-          <thead>
-            <tr>
-              <Th>Producto</Th>
-              <Th>Categoría</Th>
-              <Th className="text-right">Stock</Th>
-              {yo?.ve_costos && <Th className="text-right">Costo</Th>}
-              <Th className="text-right">Divisa (+70 %)</Th>
-              <Th className="text-right">BCV (+120 %)</Th>
-              <Th>Estado</Th>
-              <Th />
-            </tr>
-          </thead>
-          <tbody>
-            {filas.slice(0, 200).map((p) => (
-              <tr key={p.producto_id}>
-                <Td className="font-medium">{p.nombre}</Td>
-                <Td className="text-xs text-texto-suave">{p.linea ?? "—"}</Td>
-                <Td className="text-right tabular">{p.stock}</Td>
-                {yo?.ve_costos && (
-                  <Td className="text-right">
-                    <Dinero valor={p.costo_usd ?? null} />
-                  </Td>
-                )}
-                <Td className="text-right">
-                  <Dinero valor={p.precio_divisa_usd} />
-                </Td>
-                <Td className="text-right">
-                  <Dinero valor={p.precio_bcv_usd} />
-                </Td>
-                <Td>
-                  {p.sin_base_de_precio ? (
-                    <Insignia
-                      tono="ambar"
-                      titulo="Sin costo no hay precio calculable. Un precio en blanco se ve; un $0,00 se cobra."
-                    >
-                      sin costo
-                    </Insignia>
-                  ) : p.estado === "borrador_por_revisar" ? (
-                    <Insignia tono="neutro">por revisar</Insignia>
-                  ) : p.estado === "descatalogado" ? (
-                    <Insignia tono="neutro">descatalogado</Insignia>
-                  ) : (
-                    <Insignia tono="ok">activo</Insignia>
-                  )}
-                </Td>
-                <Td className="text-right">
-                  <BotonDescatalogar
-                    id={p.producto_id}
-                    nombre={p.nombre}
-                    estado={p.estado}
-                  />
-                </Td>
-              </tr>
+        <>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {filas.slice(0, LIMITE).map((p) => (
+              <TarjetaPrenda key={p.producto_id} prenda={p} esAdmin={esAdmin} veCostos={Boolean(yo?.ve_costos)} />
             ))}
-          </tbody>
-        </Tabla>
+          </div>
+          <p className="mt-3 text-sm text-texto-suave">
+            {filas.length >= LIMITE
+              ? `Se muestran las primeras ${LIMITE}. Busca por nombre para encontrar las demás.`
+              : `${filas.length} ${filas.length === 1 ? "prenda" : "prendas"}.`}
+          </p>
+        </>
       )}
     </>
   );
 }
 
+function TarjetaPrenda({ prenda: p, esAdmin, veCostos }: { prenda: ProductoFila; esAdmin: boolean; veCostos: boolean }) {
+  const [unidades, setUnidades] = useState(false);
+  const oculta = p.estado === "descatalogado";
+  return (
+    <Tarjeta className={oculta ? "opacity-70" : undefined}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-semibold">{p.nombre}</p>
+          {p.linea && <p className="text-sm text-texto-suave">{p.linea}</p>}
+        </div>
+        {p.sin_base_de_precio ? (
+          <Insignia tono="ambar" titulo="Sin costo no se puede calcular el precio.">falta el costo</Insignia>
+        ) : oculta ? (
+          <Insignia tono="neutro">oculta</Insignia>
+        ) : p.stock <= 0 ? (
+          <Insignia tono="ambar">sin unidades</Insignia>
+        ) : null}
+      </div>
+      <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+        <div>
+          <dt className="text-texto-suave">Unidades</dt>
+          <dd className="text-lg font-semibold tabular">{p.stock}</dd>
+        </div>
+        <div>
+          <dt className="text-texto-suave">En bolívares</dt>
+          <dd className="font-medium"><Dinero valor={p.precio_bcv_usd} /></dd>
+        </div>
+        <div>
+          <dt className="text-texto-suave">En dólares</dt>
+          <dd className="font-medium"><Dinero valor={p.precio_divisa_usd} /></dd>
+        </div>
+      </dl>
+      {veCostos && (
+        <p className="mt-1 text-xs text-texto-suave">
+          Te costó <Dinero valor={p.costo_usd ?? null} cero="— (falta)" />
+        </p>
+      )}
+      {esAdmin && (
+        <div className="mt-3 flex flex-wrap gap-2 border-t border-borde pt-3">
+          <Boton variante="secundario" onClick={() => setUnidades(!unidades)}>
+            Cambiar unidades
+          </Boton>
+          <BotonOcultar id={p.producto_id} nombre={p.nombre} estado={p.estado} />
+        </div>
+      )}
+      {unidades && <CambiarUnidades id={p.producto_id} actual={p.stock} alCerrar={() => setUnidades(false)} />}
+    </Tarjeta>
+  );
+}
 
-/**
- * Descatalogar y reactivar un producto.
- *
- * No hay borrado real y es deliberado: las ventas históricas apuntan al producto, y
- * eliminarlo dejaría la conciliación sin cuadrar y los reportes con huecos.
- * Descatalogado deja de ofrecerse al vender, que es lo que se quiere en la práctica,
- * y se puede revertir con un clic.
- */
-function BotonDescatalogar({
-  id,
-  nombre,
-  estado,
-}: {
-  id: number;
-  nombre: string;
-  estado: string;
-}) {
-  const cambiar = useCambiarEstadoProducto();
-  const fuera = estado === "descatalogado";
+function CambiarUnidades({ id, actual, alCerrar }: { id: number; actual: number; alCerrar: () => void }) {
+  const ajustar = useAjustarStock();
+  const [cantidad, setCantidad] = useState(String(actual));
+  const [motivo, setMotivo] = useState("");
 
-  async function alternar() {
+  async function guardar() {
     try {
-      await cambiar.mutateAsync({ id, estado: fuera ? "activo" : "descatalogado" });
-      toast.success(fuera ? `${nombre} vuelve a estar activo` : `${nombre} descatalogado`, {
-        description: fuera ? undefined : "Deja de ofrecerse al vender. Sus ventas siguen ahí.",
-      });
+      await ajustar.mutateAsync({ id, stock_nuevo: Number(cantidad), motivo: motivo.trim() });
+      toast.success(`Ahora hay ${cantidad} ${Number(cantidad) === 1 ? "unidad" : "unidades"}`);
+      alCerrar();
     } catch (err) {
-      const fallo = err instanceof FalloApi ? err : null;
-      toast.error(fallo?.mensaje ?? "No se pudo cambiar el estado", {
-        description: fallo?.sugerencia,
-      });
+      toast.error(err instanceof FalloApi ? err.mensaje : "No pudimos cambiar las unidades");
     }
   }
 
   return (
-    <button
-      onClick={alternar}
-      disabled={cambiar.isPending}
-      title={fuera ? `Reactivar ${nombre}` : `Descatalogar ${nombre}`}
-      aria-label={fuera ? `Reactivar ${nombre}` : `Descatalogar ${nombre}`}
-      className="text-texto-suave hover:text-marca disabled:opacity-40"
-    >
-      {fuera ? <RotateCcw className="size-4" /> : <Ban className="size-4" />}
-    </button>
+    <div className="mt-3 space-y-2 rounded-xl border border-borde bg-fondo/60 p-3">
+      <Campo etiqueta="¿Cuántas hay ahora?">
+        <Input type="number" inputMode="numeric" min={0} value={cantidad} onChange={(e) => setCantidad(e.target.value)} />
+      </Campo>
+      <Campo etiqueta="¿Por qué cambia?" ayuda="Para entender después la diferencia.">
+        <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej. conté el inventario" />
+      </Campo>
+      <div className="flex gap-2">
+        <Boton onClick={guardar} disabled={cantidad === "" || Number(cantidad) < 0 || motivo.trim().length < 3 || ajustar.isPending}>
+          Guardar
+        </Boton>
+        <Boton variante="secundario" onClick={alCerrar}>Cancelar</Boton>
+      </div>
+    </div>
   );
 }
 
+/**
+ * Ocultar del catálogo y volver a mostrar.
+ *
+ * No hay borrado: las ventas pasadas apuntan a la prenda. Oculta deja de ofrecerse al
+ * vender, y como es un solo toque, el aviso trae «Deshacer».
+ */
+function BotonOcultar({ id, nombre, estado }: { id: number; nombre: string; estado: string }) {
+  const cambiar = useCambiarEstadoProducto();
+  const oculta = estado === "descatalogado";
+
+  async function alternar() {
+    try {
+      await cambiar.mutateAsync({ id, estado: oculta ? "activo" : "descatalogado" });
+      if (oculta) {
+        toast.success(`${nombre} vuelve a ofrecerse`);
+      } else {
+        toast.success(`${nombre} ya no se ofrece al vender`, {
+          description: "Sus ventas pasadas siguen ahí.",
+          duration: 10_000,
+          action: { label: "Deshacer", onClick: () => cambiar.mutate({ id, estado: "activo" }) },
+        });
+      }
+    } catch (err) {
+      const fallo = err instanceof FalloApi ? err : null;
+      toast.error(fallo?.mensaje ?? "No pudimos cambiarla", { description: fallo?.sugerencia });
+    }
+  }
+
+  return (
+    <Boton variante="fantasma" className="text-texto-suave" onClick={alternar} disabled={cambiar.isPending}>
+      {oculta ? "Volver a ofrecer" : "Ocultar del catálogo"}
+    </Boton>
+  );
+}
 
 /**
- * Alta de un producto desde su propia pantalla.
+ * Alta de una prenda.
  *
- * Existía el endpoint y el buscador de la venta lo usaba ("Crear «...»"), pero esa
- * pantalla no tenía ninguna forma de dar de alta: había que empezar una venta para
- * poder crear un producto, que es exactamente al revés de como se trabaja cuando
- * llega mercancía nueva.
- *
- * El costo es opcional y eso decide el estado. Con costo el producto queda activo y
- * el guardia de precio ya puede compararlo; sin costo entra a la cola de revisión,
- * que es trabajo visible y no un error: es mejor tener el producto anotado que
- * perderlo por no saber todavía cuánto costó.
+ * Cada combinación de talla y color es una variante con sus propias unidades. El costo
+ * es opcional: sin costo la prenda queda guardada pero sin precio, y aparece en
+ * «Prendas sin costo» hasta que se cargue.
  */
 function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
   const alta = useAltaRapida();
+  const ajustar = useAjustarStock();
   const atributos = useAtributos();
   const [nombre, setNombre] = useState("");
   const [categoria, setCategoria] = useState("");
   const [costo, setCosto] = useState("");
+  const [unidades, setUnidades] = useState("");
   const [valores, setValores] = useState<Record<string, string>>({});
 
   const elegidos = Object.fromEntries(
     Object.entries(valores).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()]),
   );
-  // El mismo orden que usa el servidor para armar el nombre: el del catálogo.
   const vistaPrevia = [
     nombre.trim(),
     ...(atributos.data ?? []).map((a) => elegidos[a.clave]).filter(Boolean),
   ].join(" · ");
 
-  async function enviar(e: React.FormEvent, otraVariante = false) {
-    e.preventDefault();
+  async function enviar(otraVariante: boolean) {
     try {
       const r = await alta.mutateAsync({
         nombre: nombre.trim(),
@@ -256,119 +297,99 @@ function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
         ...(Object.keys(elegidos).length ? { atributos: elegidos } : {}),
       });
       if (r.ya_existia) {
-        toast.info(`${r.nombre} ya estaba en el catálogo`, {
-          description: "No se creó un duplicado.",
-        });
+        toast.info(`${r.nombre} ya estaba cargada`, { description: "No se creó una repetida." });
       } else {
-        toast.success(`${r.nombre} creado`, {
+        const cant = Number(unidades);
+        if (cant > 0) {
+          await ajustar.mutateAsync({ id: r.producto_id, stock_nuevo: cant, motivo: "Unidades al cargar la prenda" });
+        }
+        toast.success(`${r.nombre} guardada`, {
           description:
-            r.estado === "activo"
-              ? "Con costo cargado: ya se puede vender con precio calculado."
-              : "Sin costo: quedó en la cola de Revisión.",
+            cant > 0
+              ? `Con ${cant} ${cant === 1 ? "unidad" : "unidades"}.${r.estado === "activo" ? "" : " Falta indicar cuánto te costó."}`
+              : "Sin unidades todavía: cárgalas con «Cambiar unidades» o al registrar una compra.",
         });
       }
-      if (otraVariante) {
-        // Se queda el modelo, la categoría y el costo: solo cambia la talla o el color.
-        setValores({});
-        return;
-      }
-      setNombre("");
-      setCategoria("");
-      setCosto("");
       setValores({});
-      onCerrar();
+      setUnidades("");
+      if (!otraVariante) {
+        setNombre("");
+        setCategoria("");
+        setCosto("");
+        onCerrar();
+      }
     } catch (err) {
       const fallo = err instanceof FalloApi ? err : null;
-      toast.error(fallo?.mensaje ?? "No se pudo crear", { description: fallo?.sugerencia });
+      toast.error(fallo?.mensaje ?? "No pudimos guardar la prenda", { description: fallo?.sugerencia, duration: 12_000 });
     }
   }
 
-  const listo = nombre.trim().length >= 2 && !alta.isPending;
+  const listo = nombre.trim().length >= 2 && !alta.isPending && !ajustar.isPending;
 
   return (
     <Tarjeta className="mb-5">
-      <form onSubmit={(e) => enviar(e)} className="space-y-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          enviar(false);
+        }}
+        className="space-y-4"
+      >
         <div className="flex items-center justify-between">
           <div>
-            <p className="font-semibold">Nueva prenda</p>
-            <p className="text-xs text-texto-suave">
-              Cada combinación de talla y color es una variante con su propio stock.
-            </p>
+            <p className="marca-serif text-xl">Nueva prenda</p>
+            <p className="text-sm text-texto-suave">Llevaremos por separado las unidades de cada talla y color.</p>
           </div>
-          <button
-            type="button"
-            onClick={onCerrar}
-            aria-label="Cerrar"
-            className="text-texto-suave hover:text-texto"
-          >
-            <X className="size-4" />
+          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="grid size-11 place-items-center rounded-xl text-texto-suave hover:bg-fondo">
+            <X className="size-5" />
           </button>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
-            <Campo etiqueta="Modelo" requerido>
-              <Input
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                placeholder="Ej. Vestido Lino"
-                minLength={2}
-                maxLength={160}
-                required
-                autoFocus
-              />
+            <Campo etiqueta="¿Qué prenda es?" requerido>
+              <Input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej. Vestido Lino" minLength={2} maxLength={160} required autoFocus />
             </Campo>
           </div>
-          <Campo etiqueta="Categoría">
-            <Input
-              value={categoria}
-              onChange={(e) => setCategoria(e.target.value)}
-              placeholder="Ej. Vestidos"
-              maxLength={80}
-            />
+          <Campo etiqueta="Categoría" ayuda="Opcional.">
+            <Input value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Ej. Vestidos" maxLength={80} />
           </Campo>
-          <Campo etiqueta="Costo USD" ayuda="Opcional. Sin costo va a Revisión.">
-            <Input
-              type="number"
-              min="0"
-              step="0.01"
-              value={costo}
-              onChange={(e) => setCosto(e.target.value)}
-              placeholder="0.00"
-            />
+          <Campo etiqueta="¿Cuánto te costó? ($)" ayuda="Opcional. Con esto se calcula el precio.">
+            <Input type="number" inputMode="decimal" min="0" step="0.01" value={costo} onChange={(e) => setCosto(e.target.value)} placeholder="0.00" />
           </Campo>
-          {(atributos.data ?? []).map((a) => (
-            <Campo key={a.clave} etiqueta={a.nombre}>
-              <Input
-                list={`valores-${a.clave}`}
-                value={valores[a.clave] ?? ""}
-                onChange={(e) => setValores((v) => ({ ...v, [a.clave]: e.target.value }))}
-                placeholder={a.valores.slice(0, 3).join(", ") || "Opcional"}
-                maxLength={60}
-              />
-              <datalist id={`valores-${a.clave}`}>
-                {a.valores.map((v) => (
-                  <option key={v} value={v} />
-                ))}
-              </datalist>
-            </Campo>
-          ))}
+          {atributos.isError ? (
+            <p className="text-sm text-critico sm:col-span-2">No pudimos cargar las tallas y los colores. Revisa tu conexión.</p>
+          ) : (
+            (atributos.data ?? []).map((a) => (
+              <Campo key={a.clave} etiqueta={a.nombre}>
+                <Input
+                  list={`valores-${a.clave}`}
+                  value={valores[a.clave] ?? ""}
+                  onChange={(e) => setValores((v) => ({ ...v, [a.clave]: e.target.value }))}
+                  placeholder={a.valores.slice(0, 3).join(", ") || "Opcional"}
+                  maxLength={60}
+                />
+                <datalist id={`valores-${a.clave}`}>
+                  {a.valores.map((v) => (
+                    <option key={v} value={v} />
+                  ))}
+                </datalist>
+              </Campo>
+            ))
+          )}
+          <Campo etiqueta="¿Cuántas tienes ahora?" ayuda="Opcional. Puedes cargarlas después.">
+            <Input type="number" inputMode="numeric" min="0" value={unidades} onChange={(e) => setUnidades(e.target.value)} placeholder="0" />
+          </Campo>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-borde pt-3">
           <p className="text-sm text-texto-suave">
             Se llamará: <span className="font-medium text-texto">{vistaPrevia || "—"}</span>
           </p>
-          <div className="flex gap-2">
-            <Boton
-              type="button"
-              variante="secundario"
-              disabled={!listo}
-              onClick={(e) => enviar(e as unknown as React.FormEvent, true)}
-              title="Guarda esta y deja el formulario listo para otra talla o color"
-            >
-              Guardar y otra variante
+          <div className="flex flex-wrap gap-2">
+            <Boton type="button" variante="secundario" disabled={!listo} onClick={() => enviar(true)}>
+              Guardar y agregar otra talla o color
             </Boton>
             <Boton type="submit" disabled={!listo}>
-              {alta.isPending ? "Creando…" : "Crear"}
+              {alta.isPending ? "Guardando…" : "Guardar"}
             </Boton>
           </div>
         </div>

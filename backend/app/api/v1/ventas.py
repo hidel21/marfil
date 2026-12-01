@@ -12,7 +12,9 @@ from sqlalchemy import text
 
 from app.api.deps import AdminOVendedor, AlcanceDatos, PuedeEscribir, SesionDb, SoloAdmin
 from app.api.errors import NoEncontrado
-from app.models.enums import Moneda, NivelPrecio
+from app.core.dinero import convertir_a_moneda
+from app.models.enums import CanalPago, Moneda, NivelPrecio
+from app.services import pagos as pagos_svc
 from app.services import ventas as svc
 
 router = APIRouter(prefix="/ventas", tags=["ventas"])
@@ -33,6 +35,24 @@ class CuotaEntrada(BaseModel):
     monto_usd: Decimal = Field(gt=0)
 
 
+class PagoInicial(BaseModel):
+    """Lo que la clienta pagó en el momento de la compra.
+
+    Sin esto, una venta "de contado" quedaba registrada como deuda hasta que alguien
+    se acordara de cargar el pago aparte: la dueña creía haber cobrado y la clienta
+    aparecía debiendo.
+    """
+
+    canal: CanalPago
+    #: Vacío = pagó el total: el servidor lo calcula con la tasa del día.
+    monto_moneda: Decimal | None = Field(default=None, gt=0)
+    tipo_tasa: str = pagos_svc.TIPO_TASA_POR_DEFECTO
+    tasa_aplicada: Decimal | None = Field(default=None, gt=0)
+    #: Solo para el canal `otro`, que puede ser de cualquiera de los dos lados.
+    en_bolivares: bool | None = None
+    referencia: str | None = Field(default=None, max_length=64)
+
+
 class VentaEntrada(BaseModel):
     cliente_id: int
     fecha: date
@@ -50,6 +70,8 @@ class VentaEntrada(BaseModel):
         description="Motivo por índice de línea, para autorizar una excepción de precio",
     )
     permitir_sobreventa: bool = False
+    #: El pago hecho al comprar. Se guarda en la misma transacción que la venta.
+    pago: PagoInicial | None = None
 
 
 def _a_entrada(datos: VentaEntrada, vendedor_id: int) -> svc.VentaEntrada:
@@ -116,6 +138,10 @@ def crear(datos: VentaEntrada, db: SesionDb, actual: AdminOVendedor, _: PuedeEsc
     venta_id = svc.crear(
         db, _a_entrada(datos, actual.id), usuario_id=actual.id, es_admin=actual.es_admin
     )
+    pago = None
+    if datos.pago is not None:
+        pago = _registrar_pago_inicial(db, venta_id, datos, usuario_id=actual.id)
+    # Una sola transacción: si el pago falla, tampoco queda la venta a medias.
     db.commit()
     fila = db.execute(
         text(
@@ -124,7 +150,42 @@ def crear(datos: VentaEntrada, db: SesionDb, actual: AdminOVendedor, _: PuedeEsc
         ),
         {"i": venta_id},
     ).one()
-    return {"venta_id": venta_id, **dict(fila._mapping)}
+    return {"venta_id": venta_id, **dict(fila._mapping), "pago": pago}
+
+
+def _registrar_pago_inicial(db, venta_id: int, datos: VentaEntrada, *, usuario_id: int) -> dict:
+    p = datos.pago
+    assert p is not None
+    if p.canal in pagos_svc.CANALES_AMBIGUOS:
+        en_bolivares = bool(p.en_bolivares)
+    else:
+        en_bolivares = p.canal in pagos_svc.CANALES_EN_BOLIVARES
+    monto = p.monto_moneda
+    if monto is None:
+        # "Pagó todo": el total de la venta, en la moneda en que pagó.
+        total = db.execute(
+            text("SELECT total_usd FROM ventas WHERE id = :i"), {"i": venta_id}
+        ).scalar_one()
+        if en_bolivares:
+            tasa = pagos_svc.resolver_tasa(
+                db, en_fecha=datos.fecha, tipo=p.tipo_tasa, tasa_manual=p.tasa_aplicada
+            )
+            monto = convertir_a_moneda(total, tasa.valor)
+        else:
+            monto = total
+    return pagos_svc.registrar(
+        db,
+        venta_id=venta_id,
+        fecha=datos.fecha,
+        canal=p.canal,
+        monto_moneda=monto,
+        tasa_manual=p.tasa_aplicada,
+        tipo_tasa=p.tipo_tasa,
+        en_bolivares_declarado=p.en_bolivares,
+        referencia=p.referencia,
+        notas="Pagado al momento de la compra.",
+        usuario_id=usuario_id,
+    )
 
 
 class PlanSugeridoEntrada(BaseModel):

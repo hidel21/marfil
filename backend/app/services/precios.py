@@ -103,6 +103,9 @@ class Evaluacion:
         return [a.codigo for a in self.advertencias]
 
 
+#: Cómo lo dice la tienda: «cuando te pagan en bolívares», no «nivel BCV».
+_COMO_PAGA = {"BCV": "en bolívares", "divisa/USDT": "en dólares o USDT"}
+
 def _producto(sesion: Session, producto_id: int):
     fila = sesion.execute(
         text(
@@ -212,7 +215,7 @@ def evaluar_precio(
                     "costo": str(cuantizar(costo)),
                     "perdida_por_unidad": str(perdida),
                 },
-                sugerencia="Si es a propósito, un socio tiene que autorizarlo con un motivo.",
+                sugerencia="Si es a propósito, la dueña lo autoriza escribiendo el motivo.",
             )
         )
 
@@ -248,9 +251,8 @@ def evaluar_precio(
                 Advertencia(
                     codigo=CODIGO_PRECIO_NIVEL_INCORRECTO,
                     mensaje=(
-                        f"Declaras {nombre_declarado} pero el precio es el de "
-                        f"{nombre_otro}: ${cobrado} en vez de ${politica.precio_usd}. "
-                        f"Diferencia ${diferencia}."
+                        f"Cuando te pagan {_COMO_PAGA[nombre_declarado]}, esta prenda se "
+                        f"vende en ${politica.precio_usd}, y estás cobrando ${cobrado}."
                     ),
                     bloqueante=True,
                     detalles={
@@ -263,9 +265,9 @@ def evaluar_precio(
                         "moneda_sugerida": politica.nivel_alternativo,
                     },
                     sugerencia=(
-                        f"Lo más probable es que la venta sea {nombre_otro}: cambia la "
-                        f"moneda y el registro queda correcto. Si de verdad es "
-                        f"{nombre_declarado} con descuento, pon el motivo."
+                        f"${cobrado} es el precio de cuando te pagan "
+                        f"{_COMO_PAGA[nombre_otro]}. Si te paga así, cámbialo arriba; si es "
+                        "un descuento, escribe el motivo."
                     ),
                 )
             )
@@ -299,12 +301,12 @@ def evaluar_precio(
                 Advertencia(
                     codigo=CODIGO_PRECIO_FUERA_DE_BANDA,
                     mensaje=(
-                        f"El precio está {abs(desviacion) * 100:.1f} % por debajo de la "
-                        f"política (${politica.precio_usd})."
+                        f"Estás cobrando {abs(desviacion) * 100:.1f} % menos que el precio "
+                        f"configurado (${politica.precio_usd})."
                     ),
                     bloqueante=True,
                     detalles=detalles,
-                    sugerencia="Los descuentos existen; solo hay que nombrarlos.",
+                    sugerencia="Si es un descuento, escribe el motivo.",
                 )
             )
         else:
@@ -312,8 +314,8 @@ def evaluar_precio(
                 Advertencia(
                     codigo=CODIGO_PRECIO_SOBRE_POLITICA,
                     mensaje=(
-                        f"El precio está {desviacion * 100:.1f} % por encima de la "
-                        f"política (${politica.precio_usd}). Revisa que no sea un tipeo."
+                        f"Estás cobrando {desviacion * 100:.1f} % más que el precio "
+                        f"configurado (${politica.precio_usd}). Revisa que no sea un error."
                     ),
                     bloqueante=False,
                     detalles=detalles,
@@ -325,10 +327,10 @@ def evaluar_precio(
         advertencias.append(
             Advertencia(
                 codigo=CODIGO_COSTO_DESCONOCIDO,
-                mensaje="Este producto no tiene costo cargado: no puedo validar el precio.",
+                mensaje="Esta prenda no tiene su costo cargado: no se puede revisar el precio.",
                 bloqueante=False,
                 detalles={"base": politica.base},
-                sugerencia="Carga el costo cuando lo sepas y el producto sale de revisión.",
+                sugerencia="Cuando sepas cuánto te costó, cárgalo en Prendas.",
             )
         )
 

@@ -85,8 +85,8 @@ class SoloLectura(ErrorNegocio):
     def __init__(self) -> None:
         super().__init__(
             "SOLO_LECTURA",
-            "El sistema está en modo solo lectura.",
-            sugerencia="Es el interruptor de emergencia de la migración. Avísale a un socio.",
+            "Por ahora puedes consultar la información, pero no guardar cambios.",
+            sugerencia="Avísale a quien te ayuda con el sistema.",
         )
 
 
@@ -129,7 +129,13 @@ def registrar_manejadores(app) -> None:  # noqa: ANN001
         detalle = original[0] if original else "Conflicto de integridad."
         log.warning("IntegrityError: %s", detalle)
 
-        codigo, mensaje = "CONFLICTO_INTEGRIDAD", detalle
+        # El texto crudo de Postgres va al log, no a la pantalla: «violates check
+        # constraint ck_...» no le dice nada a quien está vendiendo.
+        codigo, mensaje = (
+            "CONFLICTO_INTEGRIDAD",
+            "No pudimos guardar este cambio porque choca con algo que ya estaba "
+            "registrado. Revisa si ya lo habías cargado.",
+        )
         if "uq_pagos_referencia" in detalle:
             codigo = CODIGO_REFERENCIA_DUPLICADA
             mensaje = (
@@ -140,8 +146,12 @@ def registrar_manejadores(app) -> None:  # noqa: ANN001
             mensaje = "Ya se generó un recordatorio para esa venta hoy."
         elif "append-only" in detalle or "inmutable" in detalle:
             codigo = "LIBRO_INMUTABLE"
+            mensaje = (
+                "Un pago registrado no se modifica. Para corregirlo, anúlalo y cárgalo de nuevo."
+            )
         elif "cuotas de la venta" in detalle:
             codigo = CODIGO_CUOTAS_NO_SUMAN
+            mensaje = detalle
 
         return RespuestaMarfil(
             status_code=status.HTTP_409_CONFLICT,
@@ -161,8 +171,9 @@ def registrar_manejadores(app) -> None:  # noqa: ANN001
         # loc = ('body', 'campo', ...) -> 'campo'
         partes = [str(p) for p in primero.get("loc", ()) if p not in ("body", "query", "path")]
         campo = ".".join(partes) or None
-        mensaje = primero.get("msg", "Los datos enviados no son válidos.")
-        mensaje = mensaje.removeprefix("Value error, ")
+        mensaje = (
+            _en_palabras(primero) if primero else "Revisa los datos: hay algo que no está bien."
+        )
         return RespuestaMarfil(
             status_code=HTTP_422,
             content={
@@ -177,7 +188,7 @@ def registrar_manejadores(app) -> None:  # noqa: ANN001
                                 for p in e.get("loc", ())
                                 if p not in ("body", "query", "path")
                             ),
-                            "mensaje": e.get("msg", "").removeprefix("Value error, "),
+                            "mensaje": _en_palabras(e),
                         }
                         for e in errores
                     ]
@@ -196,3 +207,39 @@ def registrar_manejadores(app) -> None:  # noqa: ANN001
                 "mensaje": "Hubo un problema guardando los datos. No se registró nada.",
             },
         )
+
+
+#: Los mensajes de Pydantic vienen en inglés y en jerga («Input should be greater than
+#: 0»). Se traducen por tipo de error; los `value_error` ya los escribimos en español.
+_POR_TIPO = {
+    "missing": "Falta completar un dato.",
+    "greater_than": "Escribe un número mayor que {gt}.",
+    "greater_than_equal": "Escribe un número igual o mayor que {ge}.",
+    "less_than": "Escribe un número menor que {lt}.",
+    "less_than_equal": "Escribe un número igual o menor que {le}.",
+    "string_too_short": "Es demasiado corto: escribe al menos {min_length} caracteres.",
+    "string_too_long": "Es demasiado largo: el máximo son {max_length} caracteres.",
+    "too_short": "Falta al menos un elemento.",
+    "int_parsing": "Escribe un número entero.",
+    "decimal_parsing": "Escribe un número válido.",
+    "float_parsing": "Escribe un número válido.",
+    "date_parsing": "Escribe una fecha válida.",
+    "date_from_datetime_parsing": "Escribe una fecha válida.",
+    "enum": "Elige una de las opciones.",
+    "literal_error": "Elige una de las opciones.",
+    "string_pattern_mismatch": "El formato no es el esperado.",
+    "decimal_max_places": "Usa como máximo {decimal_places} decimales.",
+}
+
+
+def _en_palabras(error: dict) -> str:
+    tipo = error.get("type", "")
+    if tipo == "value_error":
+        return str(error.get("msg", "")).removeprefix("Value error, ")
+    plantilla = _POR_TIPO.get(tipo)
+    if plantilla is None:
+        return "Revisa los datos: hay algo que no está bien."
+    try:
+        return plantilla.format(**(error.get("ctx") or {}))
+    except (KeyError, IndexError):
+        return plantilla.split(":")[0].rstrip(".") + "."

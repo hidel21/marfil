@@ -1,22 +1,22 @@
 "use client";
 
 import clsx from "clsx";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowUpRight, Plus, Wallet, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, BadgeCheck, Wallet } from "lucide-react";
 import { Dinero } from "@/components/dinero";
 import {
   Aviso,
   Boton,
   Campo,
   Cargando,
+  ErrorCarga,
   Input,
   Insignia,
+  Opciones,
   Select,
-  Tabla,
   Tarjeta,
-  Td,
-  Th,
   Titulo,
   Vacio,
 } from "@/components/ui";
@@ -27,80 +27,55 @@ import {
   useSocios,
 } from "@/hooks/datos";
 import { FalloApi } from "@/lib/api";
-import { fecha } from "@/lib/formato";
+import { CANALES_BS, CANALES_DIVISA, etiquetaCanal } from "@/lib/canales";
+import { bs, usd } from "@/lib/dinero";
+import { fecha, hoyLocal } from "@/lib/formato";
 import type { MovimientoCaja } from "@/lib/tipos";
 
 /**
- * La caja: el "capital disponible" que los socios llevaban a mano en sus informes.
+ * Caja: cuánta plata tiene la tienda y por qué movimiento llegó a eso.
  *
- * No hay que cargar nada dos veces. Cobros, reversos, gastos y pagos a proveedor
- * aparecen solos, leídos de su propio libro; aquí solo se agrega lo que no tiene otro
- * lugar: aportes de capital, retiros de un socio y ajustes de cuadre.
+ * Cobros, gastos y compras aparecen solos. Aquí solo se anota lo que no pasa por otra
+ * pantalla: la plata que la dueña puso, la que sacó para ella y la que había al empezar.
  *
- * El saldo de cada fila es el de TODA la historia hasta ese movimiento, no el del
- * período filtrado: así la fila de un martes dice cuánto había ese martes de verdad.
+ * El número grande es el saldo **registrado** en dólares, no «lo que hay en caja»:
+ * suma todas las monedas convertidas e incluye pagos que nadie comparó todavía con el
+ * banco. Por eso se separa en «Confirmado» y «Por verificar».
  */
 
-const hoy = () => new Date().toISOString().slice(0, 10);
-
-function rangoMes(desplazamiento: number): [string, string] {
-  const d = new Date();
-  const inicio = new Date(d.getFullYear(), d.getMonth() + desplazamiento, 1);
-  const fin = new Date(d.getFullYear(), d.getMonth() + desplazamiento + 1, 0);
-  const iso = (x: Date) =>
-    `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-  return [iso(inicio), desplazamiento === 0 ? hoy() : iso(fin)];
-}
-
-const ATAJOS: Array<{ clave: string; etiqueta: string; rango: () => [string, string] }> = [
-  { clave: "todo", etiqueta: "Toda la historia", rango: () => ["", ""] },
-  { clave: "mes", etiqueta: "Este mes", rango: () => rangoMes(0) },
-  { clave: "mes-ant", etiqueta: "Mes anterior", rango: () => rangoMes(-1) },
-];
-
 const NOMBRE_TIPO: Record<MovimientoCaja["tipo"], string> = {
-  cobro: "Cobro",
-  reverso_cobro: "Reverso de cobro",
+  cobro: "Pago de clienta",
+  reverso_cobro: "Pago anulado",
   gasto: "Gasto",
   compra: "Compra de mercancía",
-  aporte: "Aporte de socio",
-  retiro: "Retiro de socio",
-  ajuste: "Ajuste",
+  aporte: "Dinero que puse",
+  retiro: "Dinero que saqué",
+  ajuste: "Corrección del saldo",
 };
 
-const CANALES = [
-  ["pago_movil", "Pago móvil"],
-  ["transferencia", "Transferencia"],
-  ["efectivo_bs", "Efectivo Bs"],
-  ["efectivo_usd", "Efectivo USD"],
-  ["zelle", "Zelle"],
-  ["binance", "Binance"],
-  ["usdt", "USDT"],
-] as const;
+const NOMBRE_MONEDA: Record<string, string> = { VES: "En bolívares", USD: "En dólares", USDT: "En USDT" };
+
+type Periodo = "todo" | "mes" | "mes-ant";
+
+function rango(periodo: Periodo): [string, string] {
+  const hoy = hoyLocal();
+  if (periodo === "todo") return ["", ""];
+  const [a = 2026, m = 1] = hoy.split("-").map(Number);
+  const desde = (anio: number, mes: number) => `${anio}-${String(mes).padStart(2, "0")}-01`;
+  if (periodo === "mes") return [desde(a, m), hoy];
+  const [ma, mm] = m === 1 ? [a - 1, 12] : [a, m - 1];
+  const ultimo = new Date(Date.UTC(ma, mm, 0)).getUTCDate();
+  return [desde(ma, mm), `${ma}-${String(mm).padStart(2, "0")}-${ultimo}`];
+}
 
 export default function Caja() {
-  const [atajo, setAtajo] = useState("todo");
-  const [desde, setDesde] = useState("");
-  const [hasta, setHasta] = useState("");
-  const [formulario, setFormulario] = useState(false);
-  const filtros = useMemo(
-    () => ({ ...(desde ? { desde } : {}), ...(hasta ? { hasta } : {}) }),
-    [desde, hasta],
-  );
+  const [periodo, setPeriodo] = useState<Periodo>("todo");
+  const [accion, setAccion] = useState<Accion | null>(null);
+  const [desde, hasta] = rango(periodo);
+  const filtros = useMemo(() => ({ ...(desde ? { desde } : {}), ...(hasta ? { hasta } : {}) }), [desde, hasta]);
   const caja = useCaja(filtros);
   const d = caja.data;
 
-  function elegirAtajo(clave: string) {
-    const a = ATAJOS.find((x) => x.clave === clave);
-    if (!a) return;
-    const [ini, fin] = a.rango();
-    setAtajo(clave);
-    setDesde(ini);
-    setHasta(fin);
-  }
-
-  // Un saldo negativo en algún punto de la historia casi siempre es un aporte que no
-  // se registró: los primeros lotes se pagaron con capital de los socios.
   const minimo = (d?.movimientos ?? []).reduce<number | null>((m, x) => {
     const s = Number(x.saldo_usd);
     return m === null || s < m ? s : m;
@@ -108,153 +83,119 @@ export default function Caja() {
 
   return (
     <>
-      <Titulo
-        detalle="El dinero del negocio: entra con cada cobro, sale con cada compra o gasto."
-        accion={
-          <Boton onClick={() => setFormulario(!formulario)}>
-            <Plus className="size-4" />
-            Aporte, retiro o ajuste
-          </Boton>
-        }
-      >
-        Caja
-      </Titulo>
+      <Titulo detalle="Sube con cada pago de tus clientas y baja con cada compra o gasto.">Caja</Titulo>
 
-      {formulario && <NuevoMovimiento alCerrar={() => setFormulario(false)} />}
-
-      <div className="mb-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <Tarjeta className="flex items-start justify-between">
-          <div>
-            <p className="text-xs text-texto-suave">En caja hoy</p>
-            <p
-              className={clsx(
-                "marca-serif mt-2 text-4xl font-semibold",
-                d && Number(d.saldo_actual_usd) < 0 && "text-critico",
-              )}
-            >
-              {d ? <Dinero valor={d.saldo_actual_usd} /> : "…"}
-            </p>
-            <p className="mt-2 text-xs text-texto-suave">
-              Cobros − compras pagadas − gastos, más aportes y menos retiros.
-            </p>
-          </div>
-          <span className="grid size-10 place-items-center rounded-xl bg-acento-suave text-marca [&>svg]:size-5">
-            <Wallet />
-          </span>
-        </Tarjeta>
-
-        <Tarjeta>
-          <div className="mb-4 flex flex-wrap items-end gap-3">
-            <Campo etiqueta="Período">
-              <Select value={atajo} onChange={(e) => elegirAtajo(e.target.value)}>
-                {ATAJOS.map((a) => (
-                  <option key={a.clave} value={a.clave}>
-                    {a.etiqueta}
-                  </option>
-                ))}
-                <option value="custom">Personalizado</option>
-              </Select>
-            </Campo>
-            <Campo etiqueta="Desde">
-              <Input
-                type="date"
-                value={desde}
-                max={hasta || undefined}
-                onChange={(e) => {
-                  setAtajo("custom");
-                  setDesde(e.target.value);
-                }}
-              />
-            </Campo>
-            <Campo etiqueta="Hasta">
-              <Input
-                type="date"
-                value={hasta}
-                min={desde || undefined}
-                onChange={(e) => {
-                  setAtajo("custom");
-                  setHasta(e.target.value);
-                }}
-              />
-            </Campo>
-          </div>
-          {d && (
-            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-              <Cifra etiqueta="Saldo al inicio" valor={d.periodo.saldo_inicial_usd} />
-              <Cifra etiqueta="Entró" valor={d.periodo.entradas_usd} tono="ok" />
-              <Cifra etiqueta="Salió" valor={d.periodo.salidas_usd} tono="critico" />
-              <Cifra etiqueta="Saldo al final" valor={d.periodo.saldo_final_usd} fuerte />
-            </dl>
-          )}
-        </Tarjeta>
-      </div>
-
-      {minimo !== null && minimo < 0 && (
-        <div className="mb-5">
-          <Aviso tono="ambar" titulo="La caja llega a quedar en negativo">
-            En algún momento salió más plata de la que había entrado (
-            <Dinero valor={minimo.toFixed(2)} /> en el peor punto). Casi siempre es un
-            aporte de capital que no se registró: las compras pagadas con dinero de los socios
-            necesitan su aporte, con la fecha en que se puso la plata.
-          </Aviso>
-        </div>
-      )}
-
-      {d && (d.por_tipo.length > 0 || d.por_socio.some((s) => Number(s.aportado_usd) || Number(s.retirado_usd))) && (
-        <div className="mb-5 grid gap-4 lg:grid-cols-2">
-          <Tarjeta>
-            <p className="mb-3 text-sm font-medium">En el período, por tipo</p>
-            <ul className="space-y-1.5 text-sm">
-              {d.por_tipo.map((t) => (
-                <li key={t.tipo} className="flex items-center justify-between gap-3">
-                  <span>
-                    {NOMBRE_TIPO[t.tipo] ?? t.tipo}{" "}
-                    <span className="text-xs text-texto-suave">· {t.movimientos}</span>
-                  </span>
-                  <Monto valor={t.monto_usd} />
-                </li>
-              ))}
-            </ul>
-          </Tarjeta>
-          <Tarjeta>
-            <p className="mb-1 text-sm font-medium">Aportes y retiros por socio</p>
-            <p className="mb-3 text-xs text-texto-suave">
-              De toda la historia. El capital del reparto se sigue fijando en Socios.
-            </p>
-            <ul className="space-y-1.5 text-sm">
-              {d.por_socio.map((s) => (
-                <li key={s.id} className="flex items-center justify-between gap-3">
-                  <span>{s.nombre}</span>
-                  <span className="text-xs text-texto-suave">
-                    aportó <Dinero valor={s.aportado_usd} cero="$0.00" className="text-texto" />
-                    {Number(s.retirado_usd) > 0 && (
-                      <>
-                        {" "}· retiró <Dinero valor={s.retirado_usd} className="text-texto" />
-                      </>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Tarjeta>
-        </div>
-      )}
-
-      {caja.isLoading ? (
+      {caja.isError ? (
+        <ErrorCarga que="la caja" onReintentar={() => caja.refetch()} />
+      ) : !d ? (
         <Cargando que="Cargando la caja" />
-      ) : caja.isError ? (
-        <Aviso tono="critico" titulo="No se pudo cargar la caja">
-          {caja.error instanceof FalloApi ? caja.error.mensaje : "Prueba de nuevo en un momento."}
-        </Aviso>
-      ) : !d?.movimientos.length ? (
-        <Vacio titulo="No hay movimientos en este período" />
       ) : (
         <>
-          <Movimientos movimientos={d.movimientos} />
+          <div className="mb-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <Tarjeta>
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-sm text-texto-suave">Saldo registrado (en dólares)</p>
+                  <p className={clsx("marca-serif mt-1 text-4xl", Number(d.saldo_actual_usd) < 0 && "text-critico")}>
+                    <Dinero valor={d.saldo_actual_usd} cero="$0.00" />
+                  </p>
+                </div>
+                <span className="grid size-11 place-items-center rounded-xl bg-marca-suave text-marca">
+                  <Wallet className="size-5" />
+                </span>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-borde pt-3 text-sm">
+                <div>
+                  <dt className="text-texto-suave">Confirmado</dt>
+                  <dd className="font-semibold text-ok"><Dinero valor={d.confirmado_usd} cero="$0.00" /></dd>
+                </div>
+                <div>
+                  <dt className="text-texto-suave">Por verificar</dt>
+                  <dd className="font-semibold text-ambar"><Dinero valor={d.por_verificar_usd} cero="$0.00" /></dd>
+                </div>
+              </dl>
+              {Number(d.por_verificar_usd) > 0 && (
+                <Link href="/pagos/confirmar" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-marca underline">
+                  <BadgeCheck className="size-4" />
+                  Revisar pagos por verificar en el banco
+                </Link>
+              )}
+            </Tarjeta>
+
+            <Tarjeta>
+              <p className="mb-2 text-sm font-medium">¿Qué quieres anotar?</p>
+              <div className="grid gap-2">
+                <Boton variante="secundario" className="justify-start" onClick={() => setAccion("puse")}>
+                  <ArrowDownLeft className="size-4 text-ok" /> Puse dinero en la tienda
+                </Boton>
+                <Boton variante="secundario" className="justify-start" onClick={() => setAccion("saque")}>
+                  <ArrowUpRight className="size-4 text-critico" /> Saqué dinero para mí
+                </Boton>
+                <Boton variante="secundario" className="justify-start" onClick={() => setAccion("inicial")}>
+                  <Wallet className="size-4 text-marca" /> Dinero que tenía al empezar
+                </Boton>
+              </div>
+              <button type="button" onClick={() => setAccion("correccion")} className="mt-2 min-h-11 text-sm text-texto-suave underline">
+                Corregir el saldo para que coincida con lo que hay
+              </button>
+            </Tarjeta>
+          </div>
+
+          {accion && <NuevoMovimiento key={accion} accion={accion} alCerrar={() => setAccion(null)} />}
+
+          {minimo !== null && minimo < 0 && (
+            <div className="mb-5">
+              <Aviso tono="ambar" titulo="Hay más salidas que entradas anotadas">
+                En algún momento salió más plata de la que había entrado (<Dinero valor={minimo.toFixed(2)} />{" "}
+                en el peor punto). Revisa si falta anotar el dinero con el que empezaste o alguna vez que
+                pusiste plata para comprar mercancía.
+              </Aviso>
+            </div>
+          )}
+
+          <Tarjeta className="mb-5 space-y-3">
+            <Opciones<Periodo>
+              valor={periodo}
+              onCambiar={setPeriodo}
+              columnas={3}
+              opciones={[
+                { valor: "todo", etiqueta: "Desde el principio" },
+                { valor: "mes", etiqueta: "Este mes" },
+                { valor: "mes-ant", etiqueta: "Mes pasado" },
+              ]}
+            />
+            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+              <Cifra etiqueta="Había al inicio" valor={d.periodo.saldo_inicial_usd} />
+              <Cifra etiqueta="Entró" valor={d.periodo.entradas_usd} tono="ok" />
+              <Cifra etiqueta="Salió" valor={d.periodo.salidas_usd} tono="critico" />
+              <Cifra etiqueta="Quedó al final" valor={d.periodo.saldo_final_usd} fuerte />
+            </dl>
+            {d.por_moneda.length > 1 && (
+              <div className="border-t border-borde pt-3 text-sm">
+                <p className="mb-1 text-texto-suave">Por moneda, en esa moneda:</p>
+                <ul className="flex flex-wrap gap-x-5 gap-y-1">
+                  {d.por_moneda.map((m) => (
+                    <li key={m.moneda}>
+                      {NOMBRE_MONEDA[m.moneda] ?? m.moneda}:{" "}
+                      <strong className="tabular">{m.moneda === "VES" ? bs(m.neto) : usd(m.neto)}</strong>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-1 text-xs text-texto-suave">
+                  Es lo que entró menos lo que salió en cada una. No incluye cuando cambias bolívares por dólares.
+                </p>
+              </div>
+            )}
+          </Tarjeta>
+
+          {!d.movimientos.length ? (
+            <Vacio titulo="Todavía no hay movimientos" detalle="Los pagos de tus clientas, las compras y los gastos van a aparecer aquí." />
+          ) : (
+            <Movimientos movimientos={d.movimientos} />
+          )}
           {d.truncado && (
-            <p className="mt-2 text-xs text-texto-suave">
-              Se muestran los {d.movimientos.length} más recientes del período. Acota las fechas
-              para ver el resto.
+            <p className="mt-2 text-sm text-texto-suave">
+              Se muestran los {d.movimientos.length} más recientes. Elige «Este mes» para ver el resto.
             </p>
           )}
         </>
@@ -263,28 +204,11 @@ export default function Caja() {
   );
 }
 
-function Cifra({
-  etiqueta,
-  valor,
-  tono,
-  fuerte,
-}: {
-  etiqueta: string;
-  valor: string;
-  tono?: "ok" | "critico";
-  fuerte?: boolean;
-}) {
+function Cifra({ etiqueta, valor, tono, fuerte }: { etiqueta: string; valor: string; tono?: "ok" | "critico"; fuerte?: boolean }) {
   return (
     <div>
-      <dt className="text-xs text-texto-suave">{etiqueta}</dt>
-      <dd
-        className={clsx(
-          "mt-1 tabular",
-          fuerte ? "text-lg font-semibold" : "font-medium",
-          tono === "ok" && "text-ok",
-          tono === "critico" && "text-critico",
-        )}
-      >
+      <dt className="text-texto-suave">{etiqueta}</dt>
+      <dd className={clsx("mt-1 tabular", fuerte ? "text-lg font-semibold" : "font-medium", tono === "ok" && "text-ok", tono === "critico" && "text-critico")}>
         <Dinero valor={valor} cero="$0.00" />
       </dd>
     </div>
@@ -295,7 +219,7 @@ function Cifra({
 function Monto({ valor }: { valor: string }) {
   const n = Number(valor);
   return (
-    <span className={clsx("tabular font-medium", n > 0 ? "text-ok" : n < 0 ? "text-critico" : "")}>
+    <span className={clsx("tabular font-semibold", n > 0 ? "text-ok" : n < 0 ? "text-critico" : "")}>
       {n > 0 ? "+" : ""}
       <Dinero valor={valor} />
     </span>
@@ -310,211 +234,163 @@ function Movimientos({ movimientos }: { movimientos: MovimientoCaja[] }) {
     if (!anulando) return;
     try {
       await anular.mutateAsync({ id: anulando.id, motivo: anulando.motivo.trim() });
-      toast.success("Movimiento anulado", { description: "Deja de contar, pero queda registrado." });
+      toast.success("Movimiento anulado", { description: "Deja de contar en la caja, pero queda registrado." });
       setAnulando(null);
     } catch (err) {
-      toast.error(err instanceof FalloApi ? err.mensaje : "No se pudo anular");
+      toast.error(err instanceof FalloApi ? err.mensaje : "No pudimos anularlo");
     }
   }
 
   return (
-    <Tabla>
-      <thead>
-        <tr>
-          <Th>Fecha</Th>
-          <Th>Movimiento</Th>
-          <Th>Método</Th>
-          <Th className="text-right">Monto</Th>
-          <Th className="text-right">Saldo</Th>
-          <Th />
-        </tr>
-      </thead>
-      <tbody>
-        {movimientos.map((m) => (
-          <tr key={`${m.origen}-${m.origen_id}`} className={m.tipo === "reverso_cobro" ? "bg-critico-suave/35" : undefined}>
-            <Td className="whitespace-nowrap">{fecha(m.fecha)}</Td>
-            <Td>
-              <div className="flex items-center gap-2">
-                {Number(m.monto_usd) >= 0 ? (
-                  <ArrowDownLeft className="size-4 shrink-0 text-ok" aria-label="Entra" />
-                ) : (
-                  <ArrowUpRight className="size-4 shrink-0 text-critico" aria-label="Sale" />
-                )}
-                <div className="min-w-0">
-                  <p className="font-medium">{m.concepto}</p>
-                  <p className="text-xs text-texto-suave">
-                    <Insignia tono={m.origen === "manual" ? "ambar" : "neutro"}>
-                      {NOMBRE_TIPO[m.tipo] ?? m.tipo}
-                    </Insignia>
-                    {m.detalle && <span className="ml-2">{m.detalle}</span>}
-                    {m.moneda === "VES" && (
-                      <span className="ml-2">
-                        <Dinero valor={m.monto_moneda} moneda="VES" />
-                      </span>
-                    )}
-                  </p>
-                </div>
+    <Tarjeta className="divide-y divide-borde p-0">
+      {movimientos.map((m) => (
+        <div key={`${m.origen}-${m.origen_id}`} className={clsx("p-4", m.tipo === "reverso_cobro" && "bg-critico-suave/30")}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-start gap-2">
+              {Number(m.monto_usd) >= 0 ? (
+                <ArrowDownLeft className="mt-0.5 size-5 shrink-0 text-ok" aria-label="Entró" />
+              ) : (
+                <ArrowUpRight className="mt-0.5 size-5 shrink-0 text-critico" aria-label="Salió" />
+              )}
+              <div className="min-w-0">
+                <p className="font-medium">{m.concepto}</p>
+                <p className="text-sm text-texto-suave">
+                  {fecha(m.fecha)} · {NOMBRE_TIPO[m.tipo] ?? m.tipo}
+                  {m.canal && ` · ${etiquetaCanal(m.canal)}`}
+                  {m.moneda === "VES" && ` · ${bs(m.monto_moneda)}`}
+                </p>
               </div>
-              {anulando?.id === m.origen_id && m.origen === "manual" && (
-                <div className="mt-2 flex min-w-72 gap-2">
-                  <Input
-                    autoFocus
-                    placeholder="Motivo de la anulación"
-                    value={anulando.motivo}
-                    onChange={(e) => setAnulando({ ...anulando, motivo: e.target.value })}
-                  />
-                  <Boton
-                    variante="peligro"
-                    disabled={anulando.motivo.trim().length < 5 || anular.isPending}
-                    onClick={confirmar}
-                  >
-                    Anular
-                  </Boton>
-                  <Boton variante="fantasma" onClick={() => setAnulando(null)} aria-label="Cancelar">
-                    <X className="size-4" />
-                  </Boton>
-                </div>
-              )}
-            </Td>
-            <Td className="capitalize text-texto-suave">{m.canal?.replaceAll("_", " ") ?? "—"}</Td>
-            <Td className="text-right">
+            </div>
+            <div className="shrink-0 text-right">
               <Monto valor={m.monto_usd} />
-            </Td>
-            <Td className={clsx("text-right tabular", Number(m.saldo_usd) < 0 && "text-critico")}>
-              <Dinero valor={m.saldo_usd} cero="$0.00" />
-            </Td>
-            <Td>
-              {m.origen === "manual" && anulando?.id !== m.origen_id && (
-                <Boton
-                  variante="fantasma"
-                  className="px-2 py-1 text-xs"
-                  title="Anular este movimiento"
-                  onClick={() => setAnulando({ id: m.origen_id, motivo: "" })}
-                >
-                  Anular
+              <p className="text-xs text-texto-suave">
+                quedó <Dinero valor={m.saldo_usd} cero="$0.00" />
+              </p>
+            </div>
+          </div>
+          {m.origen === "manual" && anulando?.id !== m.origen_id && (
+            <Boton variante="fantasma" className="mt-1 text-texto-suave" onClick={() => setAnulando({ id: m.origen_id, motivo: "" })}>
+              Anular este movimiento
+            </Boton>
+          )}
+          {m.origen === "manual" && anulando?.id === m.origen_id && (
+            <div className="mt-2 space-y-2 rounded-xl border border-critico/30 bg-critico-suave p-3 text-sm text-critico">
+              <p>Deja de contar en la caja, pero queda registrado. ¿Por qué lo anulas?</p>
+              <Input autoFocus value={anulando.motivo} onChange={(e) => setAnulando({ ...anulando, motivo: e.target.value })} placeholder="Ej. lo anoté dos veces" />
+              <div className="flex flex-wrap gap-2">
+                <Boton variante="peligro" disabled={anulando.motivo.trim().length < 5 || anular.isPending} onClick={confirmar}>
+                  Sí, anularlo
                 </Boton>
-              )}
-            </Td>
-          </tr>
-        ))}
-      </tbody>
-    </Tabla>
+                <Boton variante="secundario" onClick={() => setAnulando(null)}>No, dejarlo</Boton>
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+    </Tarjeta>
   );
 }
 
-function NuevoMovimiento({ alCerrar }: { alCerrar: () => void }) {
+type Accion = "puse" | "saque" | "inicial" | "correccion";
+
+const TEXTO_ACCION: Record<Accion, { titulo: string; concepto: string; boton: string }> = {
+  puse: { titulo: "Puse dinero en la tienda", concepto: "Dinero que puse en la tienda", boton: "Anotar dinero que puse" },
+  saque: { titulo: "Saqué dinero para mí", concepto: "Dinero que saqué", boton: "Anotar dinero que saqué" },
+  inicial: { titulo: "Dinero que tenía al empezar", concepto: "Dinero al empezar", boton: "Anotar dinero inicial" },
+  correccion: { titulo: "Corregir el saldo", concepto: "Corrección del saldo", boton: "Anotar corrección" },
+};
+
+function NuevoMovimiento({ accion, alCerrar }: { accion: Accion; alCerrar: () => void }) {
   const registrar = useRegistrarMovimientoCaja();
   const socios = useSocios();
-  const [tipo, setTipo] = useState<"aporte" | "retiro" | "ajuste">("aporte");
-  const [sentido, setSentido] = useState<"entrada" | "salida">("entrada");
+  const texto = TEXTO_ACCION[accion];
+  const listaSocios = socios.data?.items ?? [];
+  // Con una sola socia no hay nada que elegir: es ella.
   const [socio, setSocio] = useState("");
-  const [fechaMov, setFechaMov] = useState(hoy());
+  const socioElegido = socio || (listaSocios.length === 1 ? String(listaSocios[0]?.id ?? "") : "");
+  const [sentido, setSentido] = useState<"entrada" | "salida" | "">("");
+  const [fechaMov, setFechaMov] = useState(hoyLocal());
   const [monto, setMonto] = useState("");
-  const [concepto, setConcepto] = useState("");
   const [canal, setCanal] = useState("");
-  const [notas, setNotas] = useState("");
+  const [nota, setNota] = useState("");
 
-  const conceptoSugerido =
-    tipo === "aporte" ? "Aporte de capital" : tipo === "retiro" ? "Retiro de socio" : "Ajuste de cuadre";
+  const conSocia = accion === "puse" || accion === "saque";
+  const listo =
+    Number(monto) > 0 && (!conSocia || Boolean(socioElegido)) && (accion !== "correccion" || Boolean(sentido)) && !registrar.isPending;
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
+    if (!listo) return;
+    const sentidoFinal: "entrada" | "salida" = accion === "inicial" ? "entrada" : sentido === "salida" ? "salida" : "entrada";
     try {
       await registrar.mutateAsync({
         fecha: fechaMov,
-        tipo,
+        tipo: accion === "puse" ? "aporte" : accion === "saque" ? "retiro" : "ajuste",
         monto_usd: monto,
-        concepto: concepto.trim() || conceptoSugerido,
-        ...(tipo === "ajuste" ? { sentido } : { socio_id: Number(socio) }),
+        concepto: texto.concepto,
+        ...(conSocia ? { socio_id: Number(socioElegido) } : { sentido: sentidoFinal }),
         ...(canal ? { canal } : {}),
-        ...(notas.trim() ? { notas: notas.trim() } : {}),
+        ...(nota.trim() ? { notas: nota.trim() } : {}),
       });
-      toast.success(
-        tipo === "aporte" ? "Aporte registrado" : tipo === "retiro" ? "Retiro registrado" : "Ajuste registrado",
-      );
+      toast.success("Anotado en la caja");
       alCerrar();
     } catch (err) {
       const fallo = err instanceof FalloApi ? err : null;
-      toast.error(fallo?.mensaje ?? "No se pudo registrar", { description: fallo?.sugerencia });
+      toast.error(fallo?.mensaje ?? "No pudimos anotarlo", { description: fallo?.sugerencia, duration: 12_000 });
     }
   }
 
   return (
     <Tarjeta className="mb-5">
-      <form onSubmit={guardar} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Campo etiqueta="Tipo" requerido>
-          <Select value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
-            <option value="aporte">Aporte de un socio (entra)</option>
-            <option value="retiro">Retiro de un socio (sale)</option>
-            <option value="ajuste">Ajuste o saldo inicial</option>
-          </Select>
-        </Campo>
-        {tipo === "ajuste" ? (
-          <Campo
-            etiqueta="Sentido"
-            requerido
-            ayuda="Para arrancar la caja con lo que había, usa un ajuste de entrada con esa fecha."
-          >
-            <Select value={sentido} onChange={(e) => setSentido(e.target.value as typeof sentido)}>
-              <option value="entrada">Entra a la caja</option>
-              <option value="salida">Sale de la caja</option>
-            </Select>
-          </Campo>
-        ) : (
-          <Campo etiqueta="Socio" requerido>
-            <Select value={socio} onChange={(e) => setSocio(e.target.value)} required>
-              <option value="">Elige un socio…</option>
-              {(socios.data?.items ?? []).map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.nombre}
-                </option>
-              ))}
-            </Select>
-          </Campo>
+      <form onSubmit={guardar} className="space-y-4">
+        <p className="marca-serif text-xl">{texto.titulo}</p>
+        {accion === "correccion" && (
+          <Opciones<"entrada" | "salida">
+            valor={sentido}
+            onCambiar={setSentido}
+            opciones={[
+              { valor: "entrada", etiqueta: "Hay más plata de la anotada", detalle: "Suma la diferencia" },
+              { valor: "salida", etiqueta: "Hay menos plata de la anotada", detalle: "Resta la diferencia" },
+            ]}
+          />
         )}
-        <Campo etiqueta="Fecha" requerido ayuda="El día en que se movió la plata.">
-          <Input type="date" value={fechaMov} max={hoy()} onChange={(e) => setFechaMov(e.target.value)} required />
-        </Campo>
-        <Campo etiqueta="Monto USD" requerido>
-          <Input
-            type="number"
-            min="0.01"
-            step="0.01"
-            value={monto}
-            onChange={(e) => setMonto(e.target.value)}
-            required
-          />
-        </Campo>
-        <Campo etiqueta="Concepto">
-          <Input
-            value={concepto}
-            onChange={(e) => setConcepto(e.target.value)}
-            placeholder={conceptoSugerido}
-            maxLength={300}
-          />
-        </Campo>
-        <Campo etiqueta="Método">
-          <Select value={canal} onChange={(e) => setCanal(e.target.value)}>
-            <option value="">No especificado</option>
-            {CANALES.map(([valor, etiqueta]) => (
-              <option key={valor} value={valor}>
-                {etiqueta}
-              </option>
-            ))}
-          </Select>
-        </Campo>
-        <div className="sm:col-span-2 lg:col-span-3">
-          <Campo etiqueta="Nota" ayuda="Para qué fue, contra qué comprobante: lo que después haya que explicar.">
-            <Input value={notas} onChange={(e) => setNotas(e.target.value)} maxLength={1000} placeholder="Opcional" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Campo etiqueta={accion === "correccion" ? "Diferencia en dólares" : "Monto en dólares"} requerido>
+            <Input type="number" inputMode="decimal" min="0.01" step="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} autoFocus />
+          </Campo>
+          <Campo etiqueta="Fecha" ayuda="El día en que se movió la plata.">
+            <Input type="date" value={fechaMov} max={hoyLocal()} onChange={(e) => setFechaMov(e.target.value)} />
+          </Campo>
+          {conSocia && listaSocios.length > 1 && (
+            <Campo etiqueta="¿Quién?" requerido>
+              <Select value={socioElegido} onChange={(e) => setSocio(e.target.value)}>
+                <option value="">Elige…</option>
+                {listaSocios.map((s) => (
+                  <option key={s.id} value={s.id}>{s.nombre}</option>
+                ))}
+              </Select>
+            </Campo>
+          )}
+          <Campo etiqueta="¿Por dónde?" ayuda="Opcional.">
+            <Select value={canal} onChange={(e) => setCanal(e.target.value)}>
+              <option value="">No lo sé / no importa</option>
+              {[...CANALES_BS, ...CANALES_DIVISA]
+                .filter((c) => !c.valor.startsWith("otro:"))
+                .map((c) => (
+                  <option key={c.valor} value={c.valor}>{c.etiqueta}</option>
+                ))}
+            </Select>
           </Campo>
         </div>
-        <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
-          <Boton type="submit" disabled={registrar.isPending || !monto || (tipo !== "ajuste" && !socio)}>
-            Guardar
-          </Boton>
-          <Boton type="button" variante="secundario" onClick={alCerrar}>
-            Cancelar
-          </Boton>
+        <Campo etiqueta="Nota" ayuda="Opcional. Para qué fue, por ejemplo «para el pedido de diciembre».">
+          <Input value={nota} onChange={(e) => setNota(e.target.value)} maxLength={1000} />
+        </Campo>
+        {conSocia && listaSocios.length === 0 && !socios.isLoading && (
+          <Insignia tono="ambar">No hay socias cargadas: agrégala en Configuración → Socias.</Insignia>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Boton type="submit" disabled={!listo}>{texto.boton}</Boton>
+          <Boton type="button" variante="secundario" onClick={alCerrar}>Cancelar</Boton>
         </div>
       </form>
     </Tarjeta>

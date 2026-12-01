@@ -23,7 +23,7 @@ export default function Login() {
     setEnviando(true);
     try {
       const sesion = await entrar(email, password);
-      router.push(sesion.debe_cambiar_password ? "/ajustes/mi-clave" : "/cobranza");
+      router.push(sesion.debe_cambiar_password ? "/ajustes/mi-clave" : "/dashboard");
     } catch (err) {
       setError(err instanceof FalloApi ? err : new FalloApi(0, {}));
     } finally {
@@ -44,7 +44,7 @@ export default function Login() {
         </div>
         <Tarjeta className="w-full p-6 sm:p-7">
         <div className="mb-6 flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-2xl bg-acento-suave text-acento"><LockKeyhole className="size-5" /></div>
+          <div className="grid size-11 place-items-center rounded-2xl bg-acento-suave text-marca"><LockKeyhole className="size-5" /></div>
           <div><h1 className="marca-serif text-2xl">Bienvenida</h1><p className="text-sm text-texto-suave">Ingresa para gestionar la tienda.</p></div>
         </div>
 

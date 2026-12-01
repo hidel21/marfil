@@ -161,7 +161,7 @@ def test_un_precio_absurdamente_alto_igual_se_avisa(conn, sesion):
     )
     assert ev.codigos == [CODIGO_PRECIO_SOBRE_POLITICA]
     assert not ev.bloqueada
-    assert "tipeo" in ev.advertencias[0].mensaje
+    assert "error" in ev.advertencias[0].mensaje
 
 
 def test_un_precio_disparatado_no_se_etiqueta_como_nivel(conn, sesion):

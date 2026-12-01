@@ -391,6 +391,11 @@ export type MovimientoCaja = {
 
 export type ResumenCaja = {
   saldo_actual_usd: Monto;
+  /** Cobros que nadie comparó todavía contra el banco. */
+  por_verificar_usd: Monto;
+  confirmado_usd: Monto;
+  /** Lo que entró menos lo que salió en cada moneda, en esa moneda. */
+  por_moneda: Array<{ moneda: string; neto: Monto; movimientos: number }>;
   periodo: {
     desde: string | null;
     hasta: string | null;

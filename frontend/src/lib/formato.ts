@@ -58,3 +58,31 @@ export function telefonoLegible(e164: string | null | undefined): string {
   }
   return e164;
 }
+
+/**
+ * La fecha de hoy en Venezuela, como `yyyy-MM-dd`.
+ *
+ * `new Date().toISOString()` da la fecha en UTC: de 8 de la noche en adelante ya es
+ * "mañana", y una venta hecha a las 9 p. m. quedaba registrada al día siguiente.
+ */
+export function hoyLocal(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Caracas",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+/** `yyyy-MM-dd` + n días, sin pasar por la zona horaria del navegador. */
+export function sumarDias(iso: string, dias: number): string {
+  const [a = 1970, m = 1, d = 1] = iso.split("-").map(Number);
+  const f = new Date(Date.UTC(a, m - 1, d + dias));
+  return f.toISOString().slice(0, 10);
+}
+
+/** Días calendario de `desde` a `hasta` (ambos `yyyy-MM-dd`). */
+export function diasEntre(desde: string, hasta: string): number {
+  const ms = Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`);
+  return Math.round(ms / 86_400_000);
+}

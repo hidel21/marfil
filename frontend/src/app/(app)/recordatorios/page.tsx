@@ -57,11 +57,11 @@ export default function Recordatorios() {
   return (
     <>
       <Titulo
-        detalle="El sistema arma el mensaje; el envío lo hace una persona con un clic."
+        detalle="El sistema prepara el mensaje de WhatsApp; tú lo envías con un toque."
         accion={
           <Boton onClick={cargar} disabled={Boolean(bloqueado) || previsualizar.isPending}>
             <MessageSquare className="size-4" />
-            {previsualizar.isPending ? "Armando…" : "Armar los recordatorios"}
+            {previsualizar.isPending ? "Preparando…" : "Preparar los recordatorios"}
           </Boton>
         }
       >

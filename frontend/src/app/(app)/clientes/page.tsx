@@ -18,8 +18,7 @@ import {
   Td,
   Th,
   Titulo,
-  Vacio,
-} from "@/components/ui";
+  Vacio, ErrorCarga } from "@/components/ui";
 import {
   useClientes,
   useCrearCliente,
@@ -70,7 +69,7 @@ function Clientes() {
 
   return (
     <>
-      <Titulo detalle="Carga un teléfono y ese cliente ya se puede notificar.">
+      <Titulo detalle="Con su teléfono le puedes recordar sus pagos por WhatsApp.">
         Clientes
       </Titulo>
 
@@ -125,17 +124,19 @@ function Clientes() {
         </label>
       </div>
 
-      {clientes.isLoading ? (
-        <Cargando que="Cargando clientes" />
+      {clientes.isError ? (
+        <ErrorCarga que="las clientas" onReintentar={() => clientes.refetch()} />
+      ) : clientes.isLoading ? (
+        <Cargando que="Cargando clientas" />
       ) : filas.length === 0 ? (
-        <Vacio titulo="Ningún cliente coincide" />
+        <Vacio titulo="No encontramos a esa clienta" />
       ) : (
         <Tabla>
           <thead>
             <tr>
-              <Th>Cliente</Th>
+              <Th>Clienta</Th>
               <Th>Teléfono</Th>
-              <Th className="text-right">Deuda</Th>
+              <Th className="text-right">Debe</Th>
               <Th className="text-right">Atraso</Th>
               <Th className="text-right">Compras</Th>
               <Th>Notas</Th>
@@ -193,7 +194,7 @@ function FilaCliente({
       <Td>
         <div className="flex items-center gap-2">
           <span className="font-medium">{c.nombre}</span>
-          {c.es_socio && <Insignia tono="marca">socio</Insignia>}
+          {c.es_socio && <Insignia tono="marca">socia</Insignia>}
         </div>
         {c.alias && c.alias.length > 1 && (
           <span
@@ -379,14 +380,14 @@ function FormularioCliente({
           <Campo etiqueta="Correo">
             <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </Campo>
-          <Campo etiqueta="Nivel de precio">
+          <Campo etiqueta="Qué precio paga" ayuda="Casi siempre «Precio normal».">
             <Select value={nivel} onChange={(e) => setNivel(e.target.value)}>
-              <option value="publico">Público</option>
-              <option value="team">Team</option>
-              <option value="revendedor">Revendedor</option>
+              <option value="publico">Precio normal</option>
+              <option value="team">Precio de equipo (con descuento)</option>
+              <option value="revendedor">Precio de revendedora</option>
             </Select>
           </Campo>
-          <Campo etiqueta="Plazo de crédito" ayuda="Días. Vacío usa el plazo general.">
+          <Campo etiqueta="Días para pagar a crédito" ayuda="Vacío: 15 días, el plazo de siempre.">
             <Input
               type="number"
               min={0}

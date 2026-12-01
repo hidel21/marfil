@@ -15,8 +15,7 @@ import {
   Td,
   Th,
   Titulo,
-  Vacio,
-} from "@/components/ui";
+  Vacio, ErrorCarga } from "@/components/ui";
 import {
   type PagoAVerificar,
   useConfirmarPagos,
@@ -88,8 +87,8 @@ export default function ConfirmarPagos() {
 
   return (
     <>
-      <Titulo detalle="Compara cada abono contra la cuenta. Confirmar deja constancia de que la plata llegó; rechazar lo reversa y la deuda vuelve.">
-        Confirmar pagos
+      <Titulo detalle="Revisa en tu banco que cada pago llegó. Si llegó, confírmalo; si no llegó, recházalo y la clienta vuelve a deberlo.">
+        Pagos por verificar
       </Titulo>
 
       {consulta.data && Number(consulta.data.resumen.pendientes) > 0 && (
@@ -121,7 +120,9 @@ export default function ConfirmarPagos() {
         )}
       </div>
 
-      {consulta.isLoading ? (
+      {consulta.isError ? (
+        <ErrorCarga que="los pagos por verificar" onReintentar={() => consulta.refetch()} />
+      ) : consulta.isLoading ? (
         <Cargando que="Cargando pagos" />
       ) : pagos.length === 0 ? (
         <Vacio
@@ -143,7 +144,7 @@ export default function ConfirmarPagos() {
                 </Th>
               )}
               <Th>Fecha</Th>
-              <Th>Cliente</Th>
+              <Th>Clienta</Th>
               <Th>Método</Th>
               <Th>Referencia</Th>
               <Th className="text-right">Recibido</Th>
@@ -223,7 +224,7 @@ function Rechazar({ pago }: { pago: PagoAVerificar }) {
     try {
       await rechazar.mutateAsync({ id: pago.id, motivo: motivo.trim() });
       toast.success(`Pago de ${pago.cliente} rechazado`, {
-        description: "Se reversó con su fecha y la deuda volvió a la venta.",
+        description: "El pago quedó anulado y la clienta vuelve a deberlo.",
       });
       setAbierto(false);
     } catch (err) {

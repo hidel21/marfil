@@ -89,8 +89,9 @@ def test_sin_token_no_se_entra(cliente_api):
     assert r.json()["codigo"] == "NO_AUTENTICADO"
 
 
-def test_un_usuario_sin_password_recibe_una_explicacion_util(cliente_api, engine_api):
-    """Un perfil recién creado está bloqueado: el mensaje tiene que decir cómo seguir."""
+def test_una_cuenta_sin_activar_no_se_delata(cliente_api, engine_api):
+    """Mismo mensaje que una clave equivocada: decir «esa cuenta existe pero no está
+    activada» le confirma el correo a quien prueba direcciones."""
     with engine_api.begin() as c:
         c.execute(
             text(
@@ -102,8 +103,9 @@ def test_un_usuario_sin_password_recibe_una_explicacion_util(cliente_api, engine
     r = cliente_api.post(
         "/api/v1/auth/login", json={"email": "bloqueado@zafiro.test", "password": "x"}
     )
-    assert r.json()["codigo"] == "USUARIO_SIN_PASSWORD"
-    assert "establecer-password" in r.json()["sugerencia"]
+    assert r.status_code == 401
+    assert r.json()["codigo"] == "NO_AUTENTICADO"
+    assert "establecer-password" not in r.text, "ni el correo ni un comando en la respuesta"
 
 
 def test_el_refresh_token_no_viaja_en_el_cuerpo(cliente_api, admin):
@@ -890,7 +892,7 @@ def test_el_superadmin_crea_un_perfil_y_la_persona_elige_su_clave(cliente_api, t
 
     # Antes de activar, no se puede entrar.
     previo = cliente_api.post("/api/v1/auth/login", json={"email": email, "password": "cualquiera"})
-    assert previo.json()["codigo"] == "USUARIO_SIN_PASSWORD"
+    assert previo.json()["codigo"] == "NO_AUTENTICADO"
 
     # La persona canjea el código por SU contraseña.
     r = cliente_api.post(
@@ -1796,3 +1798,104 @@ def test_un_atributo_no_acepta_valores_nulos(cliente_api, token):
                         json={"valores": None})
     assert r.status_code == 422
     assert r.json()["codigo"] == "VALOR_NULO"
+
+
+# --------------------------------------------- venta con su pago, en una operación
+def _tasa_hoy(engine_api, valor: str = "700") -> None:
+    with engine_api.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO tasas_cambio (fecha, tipo, valor, origen) "
+                "VALUES (CURRENT_DATE, 'bcv', :v, 'api_usdtve') "
+                "ON CONFLICT (fecha, tipo) DO UPDATE SET valor = :v"
+            ),
+            {"v": valor},
+        )
+
+
+def _venta_con_pago(cliente_api, token, engine_api, pago: dict | None, plazo: int = 0):
+    cliente, producto = _semilla_venta(engine_api)
+    return cliente_api.post(
+        "/api/v1/ventas",
+        headers=token,
+        json={
+            "cliente_id": cliente,
+            "fecha": str(date.today()),
+            "moneda_cotizacion": "VES",
+            "plazo_dias": plazo,
+            "lineas": [{"producto_id": producto, "cantidad": 1, "precio_unitario_usd": "26.40"}],
+            **({"pago": pago} if pago else {}),
+        },
+    )
+
+
+def test_pago_todo_deja_la_venta_cobrada_en_una_sola_operacion(cliente_api, token, engine_api):
+    """Antes «contado» guardaba la venta pero no el pago: la clienta quedaba debiendo."""
+    _tasa_hoy(engine_api, "700")
+    pago = {"canal": "pago_movil", "referencia": f"V{uuid4().hex[:6]}"}
+    r = _venta_con_pago(cliente_api, token, engine_api, pago)
+    assert r.status_code == 201, r.text
+    d = r.json()
+    assert d["saldo_usd"] == "0.00" and d["estado_cobro"] == "pagada"
+    assert d["pago"]["moneda"] == "VES"
+    assert d["pago"]["monto_moneda"] == "18480.00", "26,40 $ a 700 Bs por dólar"
+
+
+def test_pago_parcial_deja_el_resto_pendiente(cliente_api, token, engine_api):
+    pago = {"canal": "efectivo_usd", "monto_moneda": "10"}
+    r = _venta_con_pago(cliente_api, token, engine_api, pago, plazo=15)
+    assert r.status_code == 201, r.text
+    assert r.json()["saldo_usd"] == "16.40"
+
+
+def test_si_el_pago_falla_no_queda_la_venta_a_medias(cliente_api, token, engine_api):
+    with engine_api.connect() as c:
+        antes = c.execute(text("SELECT count(*) FROM ventas")).scalar_one()
+    pago = {"canal": "efectivo_usd", "monto_moneda": "50"}
+    r = _venta_con_pago(cliente_api, token, engine_api, pago)
+    assert r.status_code == 422
+    assert r.json()["codigo"] == "ABONO_SUPERA_SALDO"
+    with engine_api.connect() as c:
+        assert c.execute(text("SELECT count(*) FROM ventas")).scalar_one() == antes, "ni la venta"
+
+
+# ------------------------------------------------ caja: confirmado y por verificar
+def test_la_caja_separa_lo_confirmado_de_lo_que_falta_verificar(cliente_api, token, engine_api):
+    antes = _caja(cliente_api, token)
+    pago = {"canal": "efectivo_usd", "monto_moneda": "10"}
+    r = _venta_con_pago(cliente_api, token, engine_api, pago, plazo=15)
+    pago_id = r.json()["pago"]["pago_id"]
+    d = _caja(cliente_api, token)
+    assert Decimal(d["por_verificar_usd"]) == Decimal(antes["por_verificar_usd"]) + 10
+    suma = Decimal(d["confirmado_usd"]) + Decimal(d["por_verificar_usd"])
+    assert suma == Decimal(d["saldo_actual_usd"])
+    assert any(m["moneda"] == "USD" for m in d["por_moneda"])
+
+    c = cliente_api.post(
+        "/api/v1/pagos/verificacion/confirmar", headers=token, json={"pago_ids": [pago_id]}
+    )
+    assert c.status_code == 200, c.text
+    despues = _caja(cliente_api, token)
+    assert Decimal(despues["por_verificar_usd"]) == Decimal(d["por_verificar_usd"]) - 10
+    assert despues["saldo_actual_usd"] == d["saldo_actual_usd"], "verificar no mueve el saldo"
+
+
+# ------------------------------------------------------- mensajes que se entienden
+def test_los_errores_de_validacion_llegan_en_espanol(cliente_api, token):
+    gasto = {"categoria": "envíos", "descripcion": "Envío", "monto_usd": "0"}
+    r = cliente_api.post("/api/v1/gastos", headers=token, json=gasto)
+    assert r.status_code == 422
+    assert r.json()["mensaje"] == "Escribe un número mayor que 0."
+    assert "Input should" not in r.text
+
+
+def test_un_choque_con_la_base_no_muestra_el_texto_de_postgres(cliente_api, token, engine_api):
+    venta = _venta_con_saldo(cliente_api, token, engine_api)
+    ref = f"DUP{uuid4().hex[:6]}"
+    cuerpo = {"venta_id": venta, "fecha": str(date.today()), "canal": "efectivo_usd",
+              "monto_moneda": "1.00", "referencia": ref}
+    assert cliente_api.post("/api/v1/pagos", headers=token, json=cuerpo).status_code == 201
+    otra = _venta_con_saldo(cliente_api, token, engine_api)
+    r = cliente_api.post("/api/v1/pagos", headers=token, json={**cuerpo, "venta_id": otra})
+    assert r.status_code == 409
+    assert "violates" not in r.text and "uq_" not in r.json()["mensaje"]

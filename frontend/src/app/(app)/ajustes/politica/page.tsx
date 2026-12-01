@@ -1,20 +1,152 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Boton, Campo, Cargando, Input, Select, Tarjeta, Titulo } from "@/components/ui";
+import { Boton, Campo, Cargando, ErrorCarga, Input, Opciones, Tarjeta, Titulo } from "@/components/ui";
 import { api, FalloApi } from "@/lib/api";
-import { porcentaje, usd } from "@/lib/dinero";
+import { d, usd } from "@/lib/dinero";
+import { hoyLocal } from "@/lib/formato";
+import { CLAVE_PRECIOS_REVISADOS, useMarcaGuia } from "@/lib/guia";
 
-type Politica = { parametros: Array<{ clave: string; valor: string }>; ejemplo: { costo_usd: string; precio_divisa_usd: string; precio_bcv_usd: string; explicacion: string } };
-const ETIQUETAS: Record<string, string> = { GANANCIA_DIVISA: "Margen en divisa", GANANCIA_BCV: "Margen a tasa BCV", TASA_COMISION: "Comisión de ventas", UMBRAL_DESVIACION: "Desviación que exige motivo" };
+type Politica = {
+  parametros: Array<{ clave: string; valor: string }>;
+  ejemplo: { costo_usd: string; precio_divisa_usd: string; precio_bcv_usd: string; explicacion: string };
+};
 
-export default function PoliticaPrecios() {
+/**
+ * Precios: cuánto le gana la tienda a cada prenda.
+ *
+ * Antes la pantalla pedía escribir «0.70» para decir 70 % y mostraba las claves
+ * internas (GANANCIA_DIVISA). Ahora se escribe el porcentaje y se ve, con un ejemplo
+ * en plata, a cuánto quedaría una prenda.
+ */
+const PRINCIPALES = [
+  { clave: "GANANCIA_DIVISA", etiqueta: "Cuando te pagan en dólares o USDT" },
+  { clave: "GANANCIA_BCV", etiqueta: "Cuando te pagan en bolívares (tasa BCV)" },
+] as const;
+
+const OTROS: Record<string, string> = {
+  TASA_COMISION: "Comisión de las vendedoras (sobre la ganancia)",
+  TOLERANCIA_PRECIO_PCT: "Cuánto puedes bajar un precio sin escribir un motivo",
+};
+
+const COSTO_EJEMPLO = 10;
+
+export default function Precios() {
   const qc = useQueryClient();
   const consulta = useQuery({ queryKey: ["ajustes", "politica"], queryFn: () => api.get<Politica>("/ajustes/politica"), staleTime: 60_000 });
-  const cambiar = useMutation({ mutationFn: (c: unknown) => api.post("/ajustes/politica", c), onSuccess: () => { qc.invalidateQueries({ queryKey: ["ajustes", "politica"] }); qc.invalidateQueries({ queryKey: ["productos"] }); } });
-  const [clave, setClave] = useState("GANANCIA_DIVISA"); const [valor, setValor] = useState(""); const [desde, setDesde] = useState(new Date().toISOString().slice(0,10)); const [motivo, setMotivo] = useState("");
-  async function guardar(e: React.FormEvent) { e.preventDefault(); try { await cambiar.mutateAsync({ clave, valor, desde, motivo }); toast.success("Nueva política vigente"); setValor(""); setMotivo(""); } catch (err) { toast.error(err instanceof FalloApi ? err.mensaje : "No se pudo actualizar"); } }
-  return <><Titulo detalle="Cada cambio abre una vigencia nueva; las ventas históricas conservan su regla.">Política de precios</Titulo>{consulta.isLoading ? <Cargando /> : <div className="grid gap-5 lg:grid-cols-[1fr_22rem]"><div className="grid gap-3 sm:grid-cols-2">{consulta.data?.parametros.map((p) => <Tarjeta key={p.clave}><p className="text-xs text-texto-suave">{ETIQUETAS[p.clave] ?? p.clave}</p><p className="marca-serif mt-2 text-2xl font-semibold">{porcentaje(p.valor)}</p><p className="mt-1 font-mono text-[10px] text-texto-suave">{p.clave}</p></Tarjeta>)}{consulta.data?.ejemplo && <Tarjeta className="sm:col-span-2"><p className="font-semibold">Ejemplo con costo {usd(consulta.data.ejemplo.costo_usd)}</p><div className="mt-3 grid grid-cols-2 gap-3"><div><p className="text-xs text-texto-suave">Precio divisa</p><p className="text-lg font-semibold">{usd(consulta.data.ejemplo.precio_divisa_usd)}</p></div><div><p className="text-xs text-texto-suave">Precio BCV</p><p className="text-lg font-semibold">{usd(consulta.data.ejemplo.precio_bcv_usd)}</p></div></div><p className="mt-3 text-xs text-texto-suave">{consulta.data.ejemplo.explicacion}</p></Tarjeta>}</div><Tarjeta><h2 className="mb-4 font-semibold">Programar cambio</h2><form onSubmit={guardar} className="space-y-4"><Campo etiqueta="Parámetro"><Select value={clave} onChange={(e) => setClave(e.target.value)}>{Object.entries(ETIQUETAS).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</Select></Campo><Campo etiqueta="Nuevo porcentaje" ayuda="Ejemplo: 70% se escribe 0.70"><Input type="number" step="0.0001" value={valor} onChange={(e) => setValor(e.target.value)} required /></Campo><Campo etiqueta="Vigente desde"><Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} required /></Campo><Campo etiqueta="Motivo"><Input value={motivo} onChange={(e) => setMotivo(e.target.value)} required minLength={5} /></Campo><Boton className="w-full" type="submit" disabled={cambiar.isPending}>Guardar vigencia</Boton></form></Tarjeta></div>}</>;
+  const cambiar = useMutation({
+    mutationFn: (c: unknown) => api.post("/ajustes/politica", c),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["ajustes", "politica"] });
+      qc.invalidateQueries({ queryKey: ["productos"] });
+    },
+  });
+  const [clave, setClave] = useState<string>("GANANCIA_DIVISA");
+  const [porcentaje, setPorcentaje] = useState("");
+  const [desde, setDesde] = useState(hoyLocal());
+
+  // Pasar por aquí ya es revisar los precios: el paso de la guía del Inicio se marca.
+  const [revisados, marcarRevisados] = useMarcaGuia(CLAVE_PRECIOS_REVISADOS);
+  useEffect(() => {
+    if (!revisados) marcarRevisados();
+  }, [revisados, marcarRevisados]);
+
+  const valor = (c: string) => consulta.data?.parametros.find((p) => p.clave === c)?.valor;
+  const pct = (v: string | undefined) => (v === undefined ? "—" : `${d(v).times(100).toDecimalPlaces(1).toString()} %`);
+  const vendeA = (ganancia: string | number) => usd(d(COSTO_EJEMPLO).times(d(1).plus(d(ganancia))));
+
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await cambiar.mutateAsync({
+        clave,
+        valor: d(porcentaje).div(100).toString(),
+        desde,
+        motivo: "Cambio desde la pantalla de precios",
+      });
+      toast.success("Listo: los precios nuevos ya se usan", {
+        description: "Las ventas anteriores conservan el precio con que se hicieron.",
+      });
+      setPorcentaje("");
+    } catch (err) {
+      toast.error(err instanceof FalloApi ? err.mensaje : "No pudimos guardar el cambio");
+    }
+  }
+
+  if (consulta.isError) return <ErrorCarga que="tus precios" onReintentar={() => consulta.refetch()} />;
+  if (consulta.isLoading) return <Cargando que="Cargando tus precios" />;
+
+  return (
+    <>
+      <Titulo detalle="El precio de cada prenda se calcula solo, sumándole al costo lo que le ganas.">
+        Tus precios
+      </Titulo>
+
+      <div className="grid gap-5 lg:grid-cols-[1fr_24rem]">
+        <div className="space-y-3">
+          {PRINCIPALES.map((p) => (
+            <Tarjeta key={p.clave}>
+              <p className="text-sm text-texto-suave">{p.etiqueta}, le ganas</p>
+              <p className="marca-serif mt-1 text-4xl">{pct(valor(p.clave))}</p>
+              {valor(p.clave) && (
+                <p className="mt-1 text-sm text-texto-suave">
+                  Una prenda que te cuesta {usd(COSTO_EJEMPLO)} se vende en <strong className="text-texto">{vendeA(valor(p.clave) ?? 0)}</strong>.
+                </p>
+              )}
+            </Tarjeta>
+          ))}
+          <details className="rounded-2xl border border-borde bg-superficie p-4 text-sm">
+            <summary className="cursor-pointer font-medium">Otras opciones</summary>
+            <ul className="mt-3 space-y-2">
+              {Object.entries(OTROS).map(([c, etiqueta]) =>
+                valor(c) !== undefined ? (
+                  <li key={c} className="flex justify-between gap-3">
+                    <span className="text-texto-suave">{etiqueta}</span>
+                    <strong>{pct(valor(c))}</strong>
+                  </li>
+                ) : null,
+              )}
+            </ul>
+          </details>
+        </div>
+
+        <Tarjeta>
+          <h2 className="marca-serif mb-4 text-xl">Cambiar lo que le ganas</h2>
+          <form onSubmit={guardar} className="space-y-4">
+            <Opciones<string>
+              valor={clave}
+              onCambiar={setClave}
+              opciones={[
+                { valor: "GANANCIA_DIVISA", etiqueta: "En dólares" },
+                { valor: "GANANCIA_BCV", etiqueta: "En bolívares" },
+              ]}
+            />
+            <Campo etiqueta="Nuevo porcentaje de ganancia" ayuda="Escribe solo el número. Ej. 70 para 70 %.">
+              <div className="flex items-center gap-2">
+                <Input type="number" inputMode="decimal" min="0" max="1000" step="0.1" value={porcentaje} onChange={(e) => setPorcentaje(e.target.value)} required />
+                <span className="text-lg">%</span>
+              </div>
+            </Campo>
+            {porcentaje !== "" && Number(porcentaje) >= 0 && (
+              <p className="rounded-xl bg-marca-suave p-3 text-sm text-marca">
+                Con {porcentaje} %, una prenda que te cuesta {usd(COSTO_EJEMPLO)} se vendería en{" "}
+                <strong>{vendeA(d(porcentaje).div(100).toString())}</strong>.
+              </p>
+            )}
+            <details className="text-sm">
+              <summary className="cursor-pointer py-2 text-texto-suave">¿Desde otra fecha?</summary>
+              <Campo etiqueta="Desde">
+                <Input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} required />
+              </Campo>
+            </details>
+            <Boton className="w-full" type="submit" disabled={cambiar.isPending || porcentaje === ""}>
+              Guardar
+            </Boton>
+          </form>
+        </Tarjeta>
+      </div>
+    </>
+  );
 }

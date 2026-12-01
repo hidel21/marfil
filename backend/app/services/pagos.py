@@ -117,13 +117,9 @@ def resolver_tasa(
     if fila is None:
         raise ErrorNegocio(
             "SIN_TASA_DISPONIBLE",
-            f"No hay ninguna tasa {TIPOS_TASA[tipo]} registrada para esa fecha.",
+            f"No encontramos la tasa {TIPOS_TASA[tipo]} de ese día.",
             campo="tasa_aplicada",
-            sugerencia=(
-                "Ingresa la tasa a mano o espera el próximo snapshot automático. "
-                "El sistema no inventa una tasa: es lo que hacía irreconstruible la "
-                "cobranza en dólares."
-            ),
+            sugerencia="Escribe la tasa que usaste, o elige otra fecha.",
         )
     vieja = (en_fecha - fila.fecha).days
     return TasaResuelta(

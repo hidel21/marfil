@@ -91,11 +91,10 @@ class DatosPago:
         if not self.completo:
             raise ErrorNegocio(
                 CODIGO_AJUSTES_PAGO_INCOMPLETOS,
-                "Faltan los datos de pago: " + ", ".join(self.faltantes) + ".",
+                "Faltan tus datos de pago: " + ", ".join(self.faltantes) + ".",
                 sugerencia=(
-                    "Complétalos en Ajustes → Datos de pago. Hasta entonces no se puede "
-                    "generar ningún recordatorio: un mensaje sin datos de cobro no sirve "
-                    "y uno con datos de relleno es peor."
+                    "Complétalos en Configuración → Cómo te pagan. Sin ellos no se pueden "
+                    "preparar los recordatorios."
                 ),
                 detalles={"faltantes": self.faltantes},
             )

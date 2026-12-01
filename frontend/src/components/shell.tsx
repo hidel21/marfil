@@ -8,15 +8,12 @@ import {
   AlertTriangle,
   BadgeDollarSign,
   BarChart3,
-  BadgeCheck,
   Boxes,
-  ClipboardCheck,
   FileText,
   HandCoins,
   LayoutDashboard,
   LogOut,
   Menu,
-  MessageSquare,
   Package,
   ReceiptText,
   Settings,
@@ -24,7 +21,6 @@ import {
   TrendingUp,
   Users,
   Wallet,
-  WalletCards,
   X,
 } from "lucide-react";
 import { useCalidad, useDatosPago, useVerificacion } from "@/hooks/datos";
@@ -33,10 +29,12 @@ import type { Rol } from "@/lib/tipos";
 import { Marca } from "./marca";
 import { Insignia } from "./ui";
 
-type Grupo = "Principal" | "Operación" | "Gestión";
+type Grupo = "Día a día" | "Tienda" | "Cómo va" | "Configuración";
 type Entrada = {
   ruta: string;
   etiqueta: string;
+  /** El nombre corto de la barra inferior del teléfono. */
+  corta?: string;
   icono: ReactNode;
   roles: Rol[];
   grupo: Grupo;
@@ -45,27 +43,35 @@ type Entrada = {
 const OPERADORES: Rol[] = ["admin", "vendedor"];
 const TODOS: Rol[] = ["admin", "vendedor", "afiliado"];
 
+/**
+ * El menú, pensado para una tienda con una sola dueña.
+ *
+ * Antes eran 17 entradas con nombres contables (Cobranza, abono, Socios, Auditoría…).
+ * Ahora lo del día a día va primero, y lo que casi no se usa vive dentro de otras
+ * pantallas: «Pagos por verificar» en Caja, Recordatorios en Por cobrar, y Socias,
+ * Auditoría y Usuarios en Configuración.
+ */
 const NAVEGACION: Entrada[] = [
-  { ruta: "/dashboard", etiqueta: "Resumen", icono: <LayoutDashboard />, roles: TODOS, grupo: "Principal" },
-  { ruta: "/cobranza", etiqueta: "Cobranza", icono: <BadgeDollarSign />, roles: OPERADORES, grupo: "Principal" },
-  { ruta: "/ventas/nueva", etiqueta: "Registrar venta", icono: <ShoppingCart />, roles: OPERADORES, grupo: "Principal" },
-  { ruta: "/abonos/nuevo", etiqueta: "Registrar abono", icono: <HandCoins />, roles: OPERADORES, grupo: "Principal" },
-  { ruta: "/pagos/confirmar", etiqueta: "Confirmar pagos", icono: <BadgeCheck />, roles: ["admin"], grupo: "Principal" },
-  { ruta: "/recordatorios", etiqueta: "Recordatorios", icono: <MessageSquare />, roles: OPERADORES, grupo: "Principal" },
-  { ruta: "/clientes", etiqueta: "Clientes", icono: <Users />, roles: OPERADORES, grupo: "Operación" },
-  { ruta: "/productos", etiqueta: "Productos", icono: <Package />, roles: OPERADORES, grupo: "Operación" },
-  { ruta: "/compras", etiqueta: "Compras", icono: <Boxes />, roles: ["admin"], grupo: "Operación" },
-  { ruta: "/gastos", etiqueta: "Gastos", icono: <ReceiptText />, roles: ["admin"], grupo: "Operación" },
-  { ruta: "/caja", etiqueta: "Caja", icono: <Wallet />, roles: ["admin"], grupo: "Gestión" },
-  { ruta: "/analisis", etiqueta: "Análisis", icono: <TrendingUp />, roles: ["admin"], grupo: "Gestión" },
-  { ruta: "/finanzas", etiqueta: "Finanzas", icono: <BarChart3 />, roles: ["admin"], grupo: "Gestión" },
-  { ruta: "/socios", etiqueta: "Socios", icono: <WalletCards />, roles: ["admin"], grupo: "Gestión" },
-  { ruta: "/reportes", etiqueta: "Reportes", icono: <FileText />, roles: ["admin"], grupo: "Gestión" },
-  { ruta: "/auditoria", etiqueta: "Auditoría", icono: <ClipboardCheck />, roles: ["admin"], grupo: "Gestión" },
-  { ruta: "/ajustes", etiqueta: "Ajustes", icono: <Settings />, roles: ["admin"], grupo: "Gestión" },
+  { ruta: "/dashboard", etiqueta: "Inicio", corta: "Inicio", icono: <LayoutDashboard />, roles: TODOS, grupo: "Día a día" },
+  { ruta: "/ventas/nueva", etiqueta: "Nueva venta", corta: "Vender", icono: <ShoppingCart />, roles: OPERADORES, grupo: "Día a día" },
+  { ruta: "/abonos/nuevo", etiqueta: "Registrar pago", corta: "Cobrar", icono: <HandCoins />, roles: OPERADORES, grupo: "Día a día" },
+  { ruta: "/cobranza", etiqueta: "Por cobrar", corta: "Deudas", icono: <BadgeDollarSign />, roles: OPERADORES, grupo: "Día a día" },
+  { ruta: "/caja", etiqueta: "Caja", corta: "Caja", icono: <Wallet />, roles: ["admin"], grupo: "Día a día" },
+  { ruta: "/productos", etiqueta: "Prendas", icono: <Package />, roles: OPERADORES, grupo: "Tienda" },
+  { ruta: "/clientes", etiqueta: "Clientas", icono: <Users />, roles: OPERADORES, grupo: "Tienda" },
+  { ruta: "/compras", etiqueta: "Compras de mercancía", icono: <Boxes />, roles: ["admin"], grupo: "Tienda" },
+  { ruta: "/gastos", etiqueta: "Gastos", icono: <ReceiptText />, roles: ["admin"], grupo: "Tienda" },
+  { ruta: "/analisis", etiqueta: "Ventas y cobros", icono: <TrendingUp />, roles: ["admin"], grupo: "Cómo va" },
+  { ruta: "/finanzas", etiqueta: "Ganancias", icono: <BarChart3 />, roles: ["admin"], grupo: "Cómo va" },
+  { ruta: "/reportes", etiqueta: "Descargar reportes", icono: <FileText />, roles: ["admin"], grupo: "Cómo va" },
+  { ruta: "/ajustes", etiqueta: "Configuración", icono: <Settings />, roles: ["admin"], grupo: "Configuración" },
 ];
 
-const MOVIL = ["/dashboard", "/ventas/nueva", "/cobranza", "/abonos/nuevo"];
+/** La barra inferior del teléfono: lo que se hace todos los días, y «Más» para el resto. */
+const MOVIL_ADMIN = ["/dashboard", "/ventas/nueva", "/abonos/nuevo", "/caja"];
+const MOVIL_EQUIPO = ["/dashboard", "/ventas/nueva", "/abonos/nuevo", "/cobranza"];
+
+const NOMBRE_ROL: Record<string, string> = { admin: "Administradora", vendedor: "Vendedora", afiliado: "Afiliada" };
 
 function activo(rutaActual: string, ruta: string) {
   return rutaActual === ruta || rutaActual.startsWith(`${ruta}/`);
@@ -83,11 +89,14 @@ export function Shell({ children }: { children: ReactNode }) {
   // Lo que cada entrada del menu tiene pendiente. Un pago sin confirmar no avisa
   // solo: si el numero no esta a la vista, se acumula hasta que alguien pregunta.
   const insignias: Record<string, number> = {
-    "/auditoria": criticas.length,
-    "/pagos/confirmar": Number(verificacion.data?.resumen.pendientes ?? 0),
+    "/ajustes": criticas.length,
+    "/caja": Number(verificacion.data?.resumen.pendientes ?? 0),
   };
   const entradas = NAVEGACION.filter((e) => yo && e.roles.includes(yo.rol));
-  const accesosMoviles = entradas.filter((e) => MOVIL.includes(e.ruta));
+  const movil = yo?.rol === "admin" ? MOVIL_ADMIN : MOVIL_EQUIPO;
+  const accesosMoviles = movil
+    .map((r) => entradas.find((e) => e.ruta === r))
+    .filter((e): e is Entrada => Boolean(e));
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
@@ -100,7 +109,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <p className="px-6 pt-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45">Gestión de la tienda</p>
 
         <nav className="mt-4 flex-1 overflow-y-auto px-3 pb-5">
-          {(["Principal", "Operación", "Gestión"] as Grupo[]).map((grupo) => {
+          {(["Día a día", "Tienda", "Cómo va", "Configuración"] as Grupo[]).map((grupo) => {
             const delGrupo = entradas.filter((e) => e.grupo === grupo);
             if (!delGrupo.length) return null;
             return (
@@ -117,8 +126,8 @@ export function Shell({ children }: { children: ReactNode }) {
         {yo && (
           <div className="border-t border-white/10 p-4">
             <div className="flex items-center gap-3">
-              <div className="grid size-9 place-items-center rounded-full bg-acento text-sm font-bold text-white">{yo.nombre.slice(0, 1).toUpperCase()}</div>
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{yo.nombre}</p><p className="text-xs capitalize text-white/55">{yo.rol}</p></div>
+              <div className="grid size-9 place-items-center rounded-full bg-acento text-sm font-bold text-navegacion">{yo.nombre.slice(0, 1).toUpperCase()}</div>
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{yo.nombre}</p><p className="text-xs text-white/70">{NOMBRE_ROL[yo.rol] ?? yo.rol}</p></div>
               <button onClick={salir} title="Cerrar sesión" className="rounded-xl p-2 text-white/60 hover:bg-white/10 hover:text-white"><LogOut className="size-4" /></button>
             </div>
           </div>
@@ -145,11 +154,12 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <nav className="fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-superficie/97 px-2 pt-1.5 backdrop-blur md:hidden" style={{ gridTemplateColumns: `repeat(${accesosMoviles.length + 1}, minmax(0, 1fr))`, paddingBottom: "max(.4rem, env(safe-area-inset-bottom))" }}>
         {accesosMoviles.map((e) => (
-          <Link key={e.ruta} href={e.ruta} className={clsx("flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium", activo(ruta, e.ruta) ? "text-acento" : "text-texto-suave")}>
-            <span className="[&>svg]:size-5">{e.icono}</span><span className="max-w-full truncate">{e.etiqueta.replace("Registrar ", "")}</span>
+          <Link key={e.ruta} href={e.ruta} className={clsx("relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium", activo(ruta, e.ruta) ? "font-semibold text-marca" : "text-texto-suave")}>
+            <span className="[&>svg]:size-6">{e.icono}</span><span className="max-w-full truncate">{e.corta ?? e.etiqueta}</span>
+            {(insignias[e.ruta] ?? 0) > 0 && <span className="absolute right-3 top-1 grid min-w-5 place-items-center rounded-full bg-critico px-1 text-[11px] font-bold text-white">{insignias[e.ruta]}</span>}
           </Link>
         ))}
-        <button onClick={() => setMenuAbierto(true)} className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium text-texto-suave"><Menu className="size-5" />Más</button>
+        <button onClick={() => setMenuAbierto(true)} className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium text-texto-suave"><Menu className="size-6" />Más</button>
       </nav>
 
       {menuAbierto && (
@@ -157,11 +167,20 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="absolute inset-y-0 right-0 w-[min(22rem,88vw)] overflow-y-auto bg-superficie p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-borde pb-4"><div><Marca fondo="marfil" horizontal tamano="sm" /><p className="mt-1 text-xs text-texto-suave">{yo?.nombre}</p></div><button onClick={() => setMenuAbierto(false)} className="grid size-11 place-items-center rounded-xl border border-borde" aria-label="Cerrar menú"><X className="size-5" /></button></div>
             <nav className="py-4">
-              {entradas.map((e) => (
-                <Link key={e.ruta} href={e.ruta} onClick={() => setMenuAbierto(false)} className={clsx("mb-1 flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium [&>svg]:size-5", activo(ruta, e.ruta) ? "bg-acento-suave text-marca" : "text-texto-suave hover:bg-fondo")}>
-                  {e.icono}<span className="flex-1">{e.etiqueta}</span>{(insignias[e.ruta] ?? 0) > 0 && <Insignia tono="critico">{insignias[e.ruta]}</Insignia>}
-                </Link>
-              ))}
+              {(["Día a día", "Tienda", "Cómo va", "Configuración"] as Grupo[]).map((grupo) => {
+                const delGrupo = entradas.filter((e) => e.grupo === grupo);
+                if (!delGrupo.length) return null;
+                return (
+                  <div key={grupo} className="mb-3">
+                    <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-texto-suave">{grupo}</p>
+                    {delGrupo.map((e) => (
+                      <Link key={e.ruta} href={e.ruta} onClick={() => setMenuAbierto(false)} className={clsx("mb-1 flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-medium [&>svg]:size-5", activo(ruta, e.ruta) ? "bg-marca-suave text-marca" : "text-texto hover:bg-fondo")}>
+                        {e.icono}<span className="flex-1">{e.etiqueta}</span>{(insignias[e.ruta] ?? 0) > 0 && <Insignia tono="critico">{insignias[e.ruta]}</Insignia>}
+                      </Link>
+                    ))}
+                  </div>
+                );
+              })}
             </nav>
             <button onClick={salir} className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-borde px-3 text-sm font-medium text-texto-suave"><LogOut className="size-5" />Cerrar sesión</button>
           </div>

@@ -96,13 +96,10 @@ def login(
     if fila is None or not fila.activo:
         raise generico
     if fila.password_hash == HASH_BLOQUEADO:
-        raise ErrorNegocio(
-            "USUARIO_SIN_PASSWORD",
-            "Esa cuenta todavía no tiene contraseña.",
-            sugerencia=(
-                f"Un socio la habilita con: python -m app.cli establecer-password {fila.email}"
-            ),
-        )
+        # Mismo mensaje que una clave equivocada: decir que la cuenta existe pero no
+        # está activada le confirma el correo a quien prueba direcciones. La pantalla
+        # de entrada ya ofrece «Activa tu cuenta con el código».
+        raise generico
 
     ok, hash_nuevo = verificar_y_actualizar(password, fila.password_hash)
     if not ok:
