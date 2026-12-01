@@ -88,7 +88,7 @@ export default function ConfirmarPagos() {
 
   return (
     <>
-      <Titulo detalle="Compará cada abono contra la cuenta. Confirmar deja constancia de que la plata llegó; rechazar lo reversa y la deuda vuelve.">
+      <Titulo detalle="Compara cada abono contra la cuenta. Confirmar deja constancia de que la plata llegó; rechazar lo reversa y la deuda vuelve.">
         Confirmar pagos
       </Titulo>
 

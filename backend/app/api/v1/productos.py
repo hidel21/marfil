@@ -163,7 +163,7 @@ def alta_rapida(datos: AltaRapidaEntrada, db: SesionDb, actual: AdminOVendedor, 
             "notas": (
                 None
                 if datos.costo_usd is not None
-                else "Creado desde una venta, sin costo. Cargalo para que salga de revisión."
+                else "Creado desde una venta, sin costo. Cárgalo para que salga de revisión."
             ),
         },
     ).scalar_one()

@@ -315,8 +315,8 @@ def anular_lote(
             "COMPRA_CON_PAGOS",
             f"El lote {lote.codigo} tiene {pagados} pago(s) al proveedor registrados.",
             sugerencia=(
-                "Ese dinero salió de verdad. Resolvé primero qué pasa con él y "
-                "registralo, en vez de hacer desaparecer la compra."
+                "Ese dinero salió de verdad. Resuelve primero qué pasa con él y "
+                "regístralo, en vez de hacer desaparecer la compra."
             ),
         )
 

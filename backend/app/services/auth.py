@@ -135,7 +135,7 @@ def refrescar(
     ).one_or_none()
 
     if fila is None:
-        raise NoAutenticado("La sesión no es válida. Volvé a entrar.")
+        raise NoAutenticado("La sesión no es válida. Vuelve a entrar.")
 
     if fila.revocado_at is not None:
         # Reuso de un token ya rotado: la cookie se filtro. Se cierra la familia.
@@ -151,7 +151,7 @@ def refrescar(
         )
 
     if fila.expira_at < datetime.now(UTC) or not fila.activo:
-        raise NoAutenticado("La sesión expiró. Volvé a entrar.")
+        raise NoAutenticado("La sesión expiró. Vuelve a entrar.")
 
     # Rotacion: el token viejo queda revocado en el mismo movimiento.
     sesion.execute(

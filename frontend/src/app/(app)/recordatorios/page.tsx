@@ -167,7 +167,7 @@ export default function Recordatorios() {
 
       {!lote && !bloqueado && (
         <Vacio
-          titulo="Armá los recordatorios del día"
+          titulo="Arma los recordatorios del día"
           detalle="El sistema elige la plantilla según los días de atraso de cada cliente."
         />
       )}

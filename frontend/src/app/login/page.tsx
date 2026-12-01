@@ -82,7 +82,7 @@ export default function Login() {
         <p className="mt-4 text-center text-xs text-texto-suave">
           ¿Primera vez?{" "}
           <Link href="/activar" className="text-marca underline">
-            Activá tu cuenta con el código
+            Activa tu cuenta con el código
           </Link>
         </p>
         </Tarjeta>

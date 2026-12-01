@@ -103,7 +103,7 @@ def _producto(sesion: Session, nombre: str, usuario_id: int | None) -> int:
             "INSERT INTO productos (nombre, estado, origen_alta, creado_por_usuario_id, notas, "
             "costo, precio_divisa, precio_bcv, stock, precio_unitario, precio_original, "
             "precio_team, precio_revendedor) VALUES (:n, 'borrador_por_revisar', "
-            "'importacion', :u, 'Creado al importar el Excel V2, sin costo. Cargalo para que "
+            "'importacion', :u, 'Creado al importar el Excel V2, sin costo. Cárgalo para que "
             "salga de revisión.', 0,0,0,0,0,0,0,0) RETURNING id"
         ),
         {"n": nombre.strip(), "u": usuario_id},
