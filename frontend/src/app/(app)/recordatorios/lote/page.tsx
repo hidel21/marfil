@@ -32,11 +32,11 @@ function Lote() {
 
   return (
     <>
-      <Titulo detalle="Cada mensaje va con los números de ese cliente.">
-        Recordatorios del lote
+      <Titulo detalle="Cada mensaje va con lo que debe esa clienta. Tócalo para abrirlo en WhatsApp.">
+        Recordatorios por WhatsApp
       </Titulo>
 
-      {previsualizar.isPending && <Cargando que="Armando los mensajes" />}
+      {previsualizar.isPending && <Cargando que="Preparando los mensajes" />}
       {lote && (
         <>
           <p className="mb-4 text-sm text-texto-suave">{lote.resumen}</p>
@@ -69,8 +69,8 @@ function Lote() {
       )}
       {ids.length === 0 && (
         <Vacio
-          titulo="Sin clientes elegidos"
-          detalle="Vuelve a cobranza y elige a quiénes avisarle."
+          titulo="No elegiste a ninguna clienta"
+          detalle="Vuelve a «Por cobrar» y toca «Recordar por WhatsApp» en una clienta."
         />
       )}
     </>

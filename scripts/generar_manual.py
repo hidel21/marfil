@@ -244,698 +244,328 @@ def construir() -> Path:
     pdf.cubierta()
 
     # ----------------------------------------------------------------------- 1
-    pdf.h1("SECCIÓN 1", "Tu primer acceso")
+    pdf.h1("PASO 1", "Tu primer día")
     pdf.p(
-        "Zafiro Shop se usa desde el navegador, sin instalar nada. Funciona igual en "
-        "computadora y en teléfono. La dirección es siempre la misma:"
+        "Zafiro Shop se usa desde el navegador, sin instalar nada. Funciona igual en el "
+        "teléfono y en la computadora. La dirección es siempre la misma:"
     )
     pdf.set_font("DejaVu", "B", 11)
     pdf.set_text_color(*ACENTO)
     pdf.multi_cell(0, 6, URL, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.ln(3)
-    pdf.p(
-        "Tu cuenta ya existe desde la instalación, con tu correo y una contraseña "
-        "inicial que te entregó quien instaló el sistema. Entra con ellas y cámbiala "
-        "enseguida desde Ajustes → Mi contraseña: así nadie más la conoce."
-    )
-    pdf.h2("Las cuentas que tú crees")
-    pdf.p(
-        "Si sumas una vendedora, créale la cuenta en Ajustes → Usuarios. El sistema te "
-        "da un código de activación que no es su contraseña: sirve una sola vez y solo "
-        "para que ella elija la suya. Pásale estos pasos:"
-    )
     pdf.pasos([
-        f"Entra a {URL}/activar",
-        "Escribe tu correo, exactamente el que le diste a la tienda.",
-        "Pega el código de activación.",
-        "Elige tu contraseña. El mínimo son 8 caracteres, pero usa una larga y que "
-        "no uses en ningún otro sitio.",
-        "Listo. Desde ahora entras por la pantalla normal con tu correo y esa "
-        "contraseña.",
+        "Entra con tu correo y la contraseña que te dieron.",
+        "El sistema te va a pedir que elijas una contraseña nueva. Hazlo: desde ese "
+        "momento solo tú la conoces.",
+        "Llegas al Inicio. Arriba tienes los dos botones que vas a usar todos los días: "
+        "«Nueva venta» y «Registrar pago».",
     ])
     pdf.nota(
-        "El código vence a las 72 horas",
-        "Y sirve una sola vez. Si se le vence, genérale otro desde Ajustes → "
-        "Usuarios. No hace falta crear la cuenta de nuevo.",
+        "Guarda la página en tu teléfono",
+        "En el navegador del teléfono, toca el menú y elige «Agregar a la pantalla de "
+        "inicio». Te queda un ícono con la gema de Zafiro, como una aplicación.",
     )
-    pdf.h2("La primera carga del día tarda")
+    pdf.h2("Si la primera vez del día tarda")
     pdf.p(
-        "El servidor se duerme cuando nadie lo usa durante 15 minutos. La primera vez "
-        "que abres la página después de un rato, tarda cerca de un minuto en "
-        "responder: la pantalla se queda quieta y el botón dice \"Entrando…\". Es "
-        "normal, no está roto."
-    )
-    pdf.nota(
-        "No vuelvas a pulsar el botón",
-        "Si pulsas otra vez, cancelas el intento en curso y vuelves a empezar la "
-        "espera. Pulsa una sola vez y dale hasta un minuto. A partir de ahí, todo va "
-        "rápido.",
+        "Si nadie entró en un rato, la primera carga puede tardar hasta un minuto. No es "
+        "una falla: el sistema se estaba «despertando». Espera y después va rápido."
     )
 
     # ----------------------------------------------------------------------- 2
-    pdf.h1("SECCIÓN 2", "Cómo está organizado")
+    pdf.h1("PASO 2", "Cómo está organizado")
     pdf.p(
-        "El menú de la izquierda agrupa las pantallas en tres bloques. Como dueña "
-        "tienes perfil de administradora, así que ves todo."
+        "En la computadora el menú está a la izquierda. En el teléfono está abajo: "
+        "Inicio, Vender, Cobrar, Caja y «Más», que abre todo lo demás."
     )
     pdf.tabla(
-        ["Bloque", "Pantallas", "Para qué"],
+        ["Grupo", "Qué hay", "Para qué"],
         [
-            ["Principal",
-             "Resumen, Cobranza, Registrar venta, Registrar abono, Confirmar pagos, "
-             "Recordatorios",
-             "El día a día. Es donde vas a pasar casi todo el tiempo."],
-            ["Operación",
-             "Clientes, Productos, Compras, Gastos",
-             "Los datos que alimentan las ventas: a quién le vendes, qué vendes, qué "
-             "compras y en qué gastas."],
-            ["Gestión",
-             "Caja, Análisis, Finanzas, Socios, Reportes, Auditoría, Ajustes",
-             "La mirada de arriba: cuánta plata hay, resultados, reparto entre socios, "
-             "informes y configuración."],
+            ["Día a día", "Inicio, Nueva venta, Registrar pago, Por cobrar, Caja",
+             "Lo que haces todos los días."],
+            ["Tienda", "Prendas, Clientas, Compras de mercancía, Gastos",
+             "Lo que vendes, a quién, lo que compras y lo que gastas."],
+            ["Cómo va", "Ventas y cobros, Ganancias, Descargar reportes",
+             "Para mirar cómo va el negocio."],
+            ["Configuración", "Cómo te pagan, tus precios, tallas y colores…",
+             "Lo que se arregla una vez y casi no se toca."],
         ],
-        [0.17, 0.36, 0.47],
+        [0.2, 0.42, 0.38],
     )
-    pdf.h2("Tres ideas que conviene entender desde el principio")
-    pdf.vinetas([
-        ("El saldo de una venta no se escribe a mano.",
-         "Lo calcula el sistema sumando los abonos registrados. Si un cliente debe de "
-         "menos, es porque falta cargar un abono, no porque haya que corregir el "
-         "número."),
-        ("Nada se borra: se anula.",
-         "Una venta anulada, un abono reversado o un producto descatalogado siguen "
-         "existiendo, con quién lo hizo y por qué. Borrar dejaría los reportes con "
-         "huecos y la auditoría sin cuadrar."),
-        ("Auditoría avisa sola.",
-         "Si aparece un número rojo junto a Auditoría en el menú, hay algo que "
-         "revisar. No es urgente al segundo, pero no lo dejes crecer."),
-    ])
+    pdf.p(
+        "En el Inicio ves cuánto vendiste y cuánto te pagaron este mes, cuánto te deben, "
+        "y avisos cuando algo necesita tu atención (pagos por verificar, prendas sin "
+        "costo o por agotarse). Toca el aviso y te lleva a donde hay que resolverlo."
+    )
 
     # ----------------------------------------------------------------------- 3
-    pdf.h1("SECCIÓN 3", "Clientes")
+    pdf.h1("PASO 3", "Deja tu tienda lista")
     pdf.p(
-        "Menú Operación → Clientes. Desde ahí se crean, se corrigen y se les carga el "
-        "teléfono."
+        "La primera vez, el Inicio te muestra una guía «Deja tu tienda lista» con cuatro "
+        "pasos. Cada uno se marca solo cuando lo terminas. Vale la pena hacerlos antes "
+        "de la primera venta."
     )
-    pdf.h2("Crear un cliente")
-    pdf.p(
-        "Botón \"Nuevo cliente\". Lo único obligatorio es el nombre. Además del "
-        "teléfono y el correo, puedes fijarle su nivel de precio habitual (público, "
-        "team o revendedor) y su plazo de crédito en días, que el sistema usará por "
-        "defecto en sus ventas."
-    )
+    pdf.vinetas([
+        ("1. Configura cómo te pagan",
+         "Banco, cédula, teléfono y titular del pago móvil. Salen en los recordatorios "
+         "que les mandas a tus clientas. Sin esto no se pueden preparar."),
+        ("2. Revisa tus precios",
+         "Cuánto le ganas a cada prenda cuando te pagan en bolívares y cuando te pagan en "
+         "dólares. Escribes el porcentaje (por ejemplo 70) y el sistema te muestra a "
+         "cuánto se vendería una prenda de $10."),
+        ("3. Agrega tus primeras prendas",
+         "Con su talla, color, lo que te costaron y cuántas tienes. Lo explica el paso 4."),
+        ("4. Anota el dinero con el que empiezas",
+         "En Caja, «Dinero que tenía al empezar». Así la caja muestra lo que de verdad "
+         "tienes."),
+    ])
     pdf.nota(
-        "No inventes el teléfono para salir del paso",
-        "Un número inventado es peor que uno ausente: el recordatorio de cobro se va "
-        "a un desconocido. Déjalo vacío y cárgalo cuando lo tengas.",
-    )
-    pdf.h2("Corregir un cliente")
-    pdf.p(
-        "El lápiz al final de cada fila abre la misma ficha para editarla. Si "
-        "intentas ponerle el nombre de otro cliente que ya existe, el sistema te "
-        "avisa en vez de crear un duplicado: dos fichas de la misma persona parten su "
-        "deuda en dos y ninguna refleja lo que debe de verdad."
-    )
-    pdf.p(
-        "Al editar, el campo de teléfono vacío **conserva** el que ya tenía. Solo se "
-        "reemplaza si escribes uno nuevo."
+        "Los precios vienen con valores de otra tienda",
+        "Ganancia de 70 % en dólares y 120 % en bolívares sobre lo que te costó la prenda. "
+        "Cámbialos por los tuyos antes de vender.",
+        alerta=True,
     )
 
     # ----------------------------------------------------------------------- 4
-    pdf.h1("SECCIÓN 4", "Registrar una venta")
-    pdf.p("Es la operación más frecuente. Menú Principal → Registrar venta.")
+    pdf.h1("PASO 4", "Tus prendas")
+    pdf.p(
+        "Menú Tienda → Prendas. Cada talla y cada color es una prenda aparte, con sus "
+        "propias unidades: el vestido de lino talla S y el talla M son dos cosas "
+        "distintas en tu estante. El nombre se arma solo: «Vestido Lino · M · Verde "
+        "esmeralda»."
+    )
+    pdf.h2("Cargar una prenda")
     pdf.pasos([
-        "Elige el cliente. Vas a ver su deuda actual antes de venderle.",
-        "Elige la moneda de cotización. Es obligatoria y no tiene valor por defecto: "
-        "sin ella el botón de guardar queda gris.",
-        "Elige la condición: contado si paga ahora, crédito si queda debiendo. Con "
-        "crédito puedes fijar los días de plazo o dejarlo vacío para usar el del "
-        "cliente.",
-        "Busca el producto. Si no está en el catálogo, el buscador te ofrece "
-        "\"Crear\" ahí mismo.",
-        "Elige el nivel de precio: público, team o revendedor. El sistema trae el "
-        "precio de ese nivel.",
-        "Confirma. Antes de guardar vas a ver el costo, la ganancia y el total.",
+        "Toca «Nueva prenda».",
+        "Escribe qué prenda es (Vestido Lino) y, si quieres, la categoría (Vestidos).",
+        "Escribe cuánto te costó. Con eso el sistema calcula el precio de venta.",
+        "Elige la talla y el color. Si el que necesitas no está en la lista, escríbelo.",
+        "Escribe cuántas tienes ahora.",
+        "Mira abajo cómo se va a llamar y toca «Guardar».",
     ])
     pdf.nota(
-        "Si el botón está gris, casi siempre falta la moneda",
-        "Es el control que reemplazó una configuración vieja que dejaba escapar "
-        "margen, por eso es obligatorio y no tiene valor por defecto.",
-        alerta=True,
+        "Para cargar varias tallas o colores del mismo modelo",
+        "Usa «Guardar y agregar otra talla o color»: se queda el modelo, la categoría y "
+        "el costo, y solo cambias la talla o el color de la siguiente.",
     )
-    pdf.h2("El guardia de precio")
+    pdf.h2("Cambiar las unidades")
     pdf.p(
-        "El sistema compara el precio que estás cobrando contra el precio de política del "
-        "nivel elegido. No es desconfianza: es para que un cero de menos o un "
-        "descuento olvidado no pase inadvertido."
+        "Cada prenda tiene «Cambiar unidades». Escribe cuántas hay ahora y por qué cambia "
+        "(por ejemplo «conté el inventario»). Las ventas y las compras las suman o restan "
+        "solas: esto es para cuando cuentas y no coincide."
     )
-    pdf.tabla(
-        ["Situación", "Qué hace", "Qué tienes que hacer"],
-        [
-            ["Cobras bastante por debajo de la política",
-             "Bloquea la venta.",
-             "Escribe el motivo en el campo de justificación: \"cliente frecuente\", "
-             "\"promoción\", \"precio acordado antes\". Con eso pasa, y queda "
-             "registrado."],
-            ["Cobras por debajo del costo",
-             "Bloquea la venta.",
-             "Revisa el precio. Si de verdad vendes por debajo del costo, tiene que "
-             "ser una decisión consciente y justificada."],
-            ["Cobras por encima de la política",
-             "Avisa, pero deja pasar.",
-             "Lee el aviso y confirma que no sea un error de tipeo."],
-            ["El producto no tiene costo cargado",
-             "Avisa, pero deja pasar.",
-             "La venta se registra. Carga el costo en Productos → Revisión para que "
-             "el guardia pueda protegerte la próxima vez."],
-        ],
-        [0.26, 0.20, 0.54],
-    )
-    pdf.nota(
-        "Los descuentos existen; solo hay que nombrarlos",
-        "El sistema nunca te impide hacer un buen precio. Lo único que pide es que "
-        "digas por qué. Esa nota es la que después explica, en Auditoría, por qué un "
-        "mes tuvo menos margen.",
-    )
-    pdf.h2("Venta sobre pedido")
+    pdf.h2("Ocultar una prenda")
     pdf.p(
-        "Si el producto no tiene stock suficiente, aparece una casilla ámbar que dice "
-        "\"Venta sobre pedido\". Hay que marcarla para poder guardar. El stock puede "
-        "quedar en negativo, y es a propósito: es más honesto que no poder registrar "
-        "una venta que sí ocurrió."
+        "«Ocultar del catálogo» hace que deje de aparecer al vender. No se borra: sus ventas "
+        "siguen ahí. Si te equivocas, el aviso trae «Deshacer»; y con «Mostrar también las "
+        "ocultas» la puedes volver a ofrecer."
     )
-    pdf.nota(
-        "Al principio va a aparecer en casi todas las ventas",
-        "El catálogo que se migró vino con el stock en cero, así que cualquier venta "
-        "lo deja en negativo. Se soluciona cargando el stock real de cada producto, "
-        "no marcando la casilla siempre.",
+    pdf.p(
+        "Las prendas que guardaste sin costo aparecen en «Prendas sin costo». Mientras no "
+        "lo cargues, no tienen precio."
+    )
+    pdf.h2("Agregar otros datos")
+    pdf.p(
+        "Talla y color vienen de entrada. En Configuración → «Tallas, colores y más» puedes "
+        "agregar otros (material, largo, estilo), cambiar sus valores y el orden en que "
+        "aparecen en el nombre."
     )
 
     # ----------------------------------------------------------------------- 5
-    pdf.h1("SECCIÓN 5", "Cobrar y registrar abonos")
-    pdf.h2("La pantalla de Cobranza")
-    pdf.p(
-        "Menú Principal → Cobranza. Es la lista de quién debe, ordenada por lo que más "
-        "urge. Cada fila te dice el cliente, su teléfono, cuánto debe, cuántos días "
-        "lleva de atraso, cuándo abonó por última vez y cuándo se le avisó."
-    )
-    pdf.p(
-        "Al desplegar un cliente ves sus ventas abiertas, y en cada una tres acciones: "
-        "registrar abono, ver los abonos ya cargados y anular la venta."
-    )
-    pdf.h2("Registrar un abono")
-    pdf.p("Menú Principal → Registrar abono.")
+    pdf.h1("PASO 5", "Vender")
+    pdf.p("Botón «Nueva venta» del Inicio, o «Vender» abajo en el teléfono. Son cuatro pasos:")
     pdf.pasos([
-        "Elige la venta que se está pagando. Vas a ver cuánto debe hoy.",
-        "Pon la fecha real del pago, no la de hoy si el cliente pagó ayer. El "
-        "sistema trae automáticamente la tasa que regía ese día.",
-        "Elige el método. Los de bolívares llevan tasa; los de divisa no, porque el "
-        "monto ya está en dólares.",
-        "Si es en bolívares, elige con qué tasa convertir: BCV, paralelo, USDT, euro "
-        "oficial o euro paralelo. Por defecto viene BCV, que es la referencia legal.",
-        "Escribe el monto y la referencia de la operación. Si hace falta aclarar "
-        "algo, usa el campo Notas.",
-        "Antes de guardar, mira el saldo que va a quedar. Si no cuadra con lo que "
-        "esperabas, revisa el monto o la tasa.",
+        "¿Cómo te paga? En bolívares o en dólares/USDT. Va primero porque de eso depende "
+        "el precio.",
+        "¿Qué se lleva? Escribe el nombre de la prenda y elígela. El precio aparece solo; "
+        "puedes cambiar la cantidad.",
+        "¿Quién compra? Elige a la clienta. Si es nueva, toca «Nueva clienta» y escribe "
+        "su nombre y su teléfono, sin salir de la venta.",
+        "¿Cómo queda esta venta? «Pagó todo», «Pagó una parte» o «Paga después». Si pagó, "
+        "elige con qué pagó y, en pago móvil, el número de referencia. Si debe algo, "
+        "elige el día en que va a pagar.",
     ])
-    pdf.nota(
-        "La tasa se congela en el pago y no se recalcula nunca",
-        "Por eso importa que la fecha sea la real: si cargas un pago de hace un mes "
-        "con la fecha de hoy, se convierte con la tasa de hoy y el error queda en el "
-        "libro para siempre. El sistema te dice de qué día es la tasa que está usando; "
-        "si tiene más de un día de atraso, te lo marca en ámbar.",
-        alerta=True,
-    )
-    pdf.h2("Los métodos de pago")
-    pdf.tabla(
-        ["En bolívares (llevan tasa)", "En divisa (sin tasa)"],
-        [
-            ["Pago móvil\nTransferencia\nEfectivo Bs\nOtro (en bolívares)",
-             "Efectivo USD\nZelle\nBinance\nUSDT\nOtro (en divisa)"],
-        ],
-        [0.5, 0.5],
-    )
     pdf.p(
-        "El método \"Otro\" aparece de los dos lados a propósito: hay que decir en qué "
-        "moneda se cobró. Sin eso, un pago de 18.000 bolívares podría quedar "
-        "registrado como 18.000 dólares."
-    )
-    pdf.p(
-        "Al guardar puedes descargar el recibo en PDF y enviárselo al cliente. Es buena "
-        "práctica hacerlo siempre: evita discusiones después."
-    )
-
-    # ------------------------------------------------------------------- 6
-    pdf.h1("SECCIÓN 6", "Confirmar pagos contra el banco")
-    pdf.p(
-        "Menú Principal → Confirmar pagos. Un pago registrado no es un pago recibido: el "
-        "pago móvil se anota con la referencia que manda el cliente, y la plata llega —o "
-        "no— a la cuenta del negocio. Esta pantalla es donde se verifica."
-    )
-    pdf.p(
-        "Todo pago nace \"por confirmar\". Mientras tanto ya descuenta la deuda del "
-        "cliente, para que Cobranza no persiga a quien pagó solo porque falta revisar el "
-        "banco. El número rojo junto al menú dice cuántos quedan."
-    )
-    pdf.pasos([
-        "Abre el estado de cuenta del banco al lado.",
-        "Filtra por método si te sirve (por ejemplo, solo pago móvil).",
-        "Marca los pagos que aparecen en el banco, por referencia y monto.",
-        "Pulsa \"Confirmar\". Se confirman todos juntos, o ninguno si alguno falla.",
-    ])
-    pdf.h2("Si un pago no llegó")
-    pdf.p(
-        "En su fila, \"No llegó\" pide un motivo y lo rechaza. El pago se reversa con su "
-        "fecha original y la deuda vuelve a la venta. Queda escrito quién lo rechazó y "
-        "por qué, y se puede ver en el filtro \"Rechazados\"."
+        "A la derecha (o abajo, en el teléfono) ves el resumen: el total en dólares y en "
+        "bolívares con la tasa BCV del día, lo que queda debiendo y cuándo. Toca «Guardar "
+        "venta y pago» y listo: la venta y el pago quedan guardados juntos."
     )
     pdf.nota(
-        "Rechazar no es lo mismo que anular una venta",
-        "Rechazar dice que ese cobro no ocurrió; la venta sigue y el cliente vuelve a "
-        "deber. Si además la venta no ocurrió, se anula aparte, como explica la sección "
-        "siguiente.",
+        "Si la clienta ya debe algo",
+        "Al elegirla aparece un aviso con lo que debe. Míralo antes de darle más crédito.",
+    )
+    pdf.h2("Si el sistema te avisa del precio")
+    pdf.p(
+        "Si cobras distinto del precio configurado, aparece un aviso con tres salidas: "
+        "usar el precio configurado, cambiar arriba cómo te paga (a veces es eso), o dejar "
+        "tu precio escribiendo por qué (clienta frecuente, promoción). Nada se prohíbe; "
+        "solo te pide que lo hagas a propósito."
+    )
+    pdf.p(
+        "Si no hay unidades suficientes, el sistema te deja marcar que es una venta por "
+        "encargo y la prenda llega después."
     )
 
     # ----------------------------------------------------------------------- 6
-    pdf.h1("SECCIÓN 7", "Corregir un error")
-    pdf.p(
-        "Todo lo que se puede cargar se puede corregir, y siempre queda registrado "
-        "quién lo hizo y por qué. El motivo es obligatorio en todos los casos: no es "
-        "burocracia, es lo que después explica los números del mes."
-    )
-    pdf.h2("Anular una venta")
-    pdf.p(
-        "En Cobranza, despliega el cliente y usa \"Anular\" en la venta. Pide el motivo "
-        "en dos pasos: el primer clic solo abre el campo, para que no se anule la "
-        "venta de al lado por error."
-    )
-    pdf.p(
-        "Al anularla, las unidades vuelven al stock automáticamente y la venta "
-        "desaparece de cobranza."
-    )
-    pdf.nota(
-        "Si la venta ya tiene abonos, no se anula de una",
-        "El sistema se niega y te lo dice. Primero hay que reversar cada abono con su "
-        "motivo, y después anular la venta. Anularla con dinero cobrado encima dejaría "
-        "ese dinero registrado contra una venta que ya no vale.",
-    )
-    pdf.h2("Reversar un abono")
-    pdf.p(
-        "En la misma fila de la venta, \"Ver abonos\" lista los que tiene. Cada uno "
-        "acepta un motivo y un botón para reversarlo."
-    )
-    pdf.p(
-        "El abono original no se borra: se registra un movimiento opuesto y quedan los "
-        "dos visibles. Eso es lo que permite auditar la corrección en vez de taparla. "
-        "Un abono ya reversado no se puede reversar otra vez."
-    )
-    pdf.p(
-        "Debajo de los abonos hay una casilla, marcada por defecto: \"Fue un error de "
-        "carga\". Con ella el reverso queda en la fecha del abono original, que es lo "
-        "correcto cuando el monto o el cliente estaban mal: ese día no entró esa plata. "
-        "Desmárcala solo si es una devolución que le hiciste hoy al cliente."
-    )
-    pdf.h2("Un abono cargado al cliente equivocado")
+    pdf.h1("PASO 6", "Cobrar")
+    pdf.p("Cuando una clienta te paga algo que debía: «Registrar pago» (o «Cobrar» en el teléfono).")
     pdf.pasos([
-        "En Cobranza, busca la venta del cliente equivocado y abre \"Ver abonos\".",
-        "Escribe el motivo (por ejemplo \"era de Polanco, no de Anderson\"), deja "
-        "marcada la casilla de error de carga y revérsalo. La deuda de ese cliente "
-        "vuelve a lo que era.",
-        "Ve a Registrar abono y cárgalo en la venta del cliente correcto, con la "
-        "misma fecha y el mismo monto.",
-        "Deja la referencia vacía y anótala en Notas: el abono original, aunque esté "
-        "reversado, ya la tiene, y el sistema no deja que la misma transferencia "
-        "figure dos veces.",
+        "Elige quién pagó. Al lado de cada nombre ves cuánto debe.",
+        "Si tiene varias compras pendientes, elige cuál está pagando. Si tiene una sola, "
+        "se elige sola.",
+        "Elige con qué pagó y escribe cuánto. En bolívares ves la tasa BCV de ese día; si "
+        "acordaron otra, toca «Usar otra tasa».",
+        "Si te pagó otro día, cambia la fecha. Escribe la referencia si fue pago móvil.",
+        "Revisa a la derecha cuánto quedará debiendo y toca «Registrar pago».",
     ])
     pdf.nota(
-        "No uses \"Rechazar\" en Confirmar pagos para esto",
-        "Rechazar significa que la plata no llegó al banco. Si llegó pero se anotó al "
-        "cliente equivocado, se reversa y se vuelve a cargar.",
-    )
-    pdf.h2("Anular una compra")
-    pdf.p(
-        "En Compras, cada lote tiene \"Anular\". Al anularlo se retira del stock lo "
-        "que había ingresado."
-    )
-    pdf.nota(
-        "Con pagos al proveedor ya registrados, no se anula",
-        "Ese dinero salió de verdad. Primero hay que resolver qué pasa con él —una "
-        "nota de crédito, una devolución— y registrarlo, en vez de hacer desaparecer "
-        "la compra y dejar el fondo sin explicación.",
-    )
-    pdf.h2("Quitar un producto")
-    pdf.p(
-        "En Productos, el botón de prohibido lo descataloga: deja de ofrecerse al "
-        "vender, pero sus ventas históricas siguen intactas. Se revierte con un clic "
-        "desde la casilla \"Ver descatalogados\"."
-    )
-    pdf.p(
-        "No existe borrar un producto de verdad, y es deliberado: las ventas viejas "
-        "apuntan a él, y eliminarlo dejaría la conciliación sin cuadrar y los reportes "
-        "con huecos."
+        "Si te pagó de más",
+        "El sistema no lo acepta en silencio: te avisa cuánto sobra. Corrige el monto, o "
+        "registra lo que debía en esa compra y el resto en otra compra suya.",
     )
 
     # ----------------------------------------------------------------------- 7
-    pdf.h1("SECCIÓN 8", "Prendas, tallas y colores")
+    pdf.h1("PASO 7", "Quién te debe")
     pdf.p(
-        "Menú Operación → Productos. Cada prenda tiene su costo y sus precios: público, "
-        "team y revendedora, calculados con la política de precios."
+        "Menú → Por cobrar. Arriba ves cuánto te deben en total y cuántas clientas tienen "
+        "atraso. Abajo, una tarjeta por clienta con lo que debe, desde cuándo y su último "
+        "pago. Puedes buscarla por nombre o filtrar: Todas, Con atraso, Vencen pronto."
     )
-    pdf.h2("Cada talla y cada color es una variante")
-    pdf.p(
-        "El vestido de lino talla S y el talla M son dos cosas distintas en el estante, "
-        "así que el sistema los lleva por separado, cada uno con su stock. El nombre se "
-        "arma solo: «Vestido Lino · M · Verde esmeralda»."
-    )
-    pdf.pasos([
-        "Botón \"Nueva prenda\", arriba a la derecha.",
-        "Escribe el modelo (Vestido Lino), la categoría (Vestidos) y, si ya lo sabes, "
-        "el costo.",
-        "Elige la talla y el color. Puedes escribir un valor que no esté en la lista.",
-        "Mira cómo se va a llamar, abajo, antes de guardar.",
-        "\"Guardar y otra variante\" deja el modelo, la categoría y el costo cargados: "
-        "solo cambias la talla o el color de la siguiente.",
+    pdf.vinetas([
+        ("Registrar pago", "Abre el cobro con esa clienta ya elegida."),
+        ("Recordar por WhatsApp", "Prepara el mensaje con lo que debe y tus datos de pago. "
+         "Tocas «Abrir en WhatsApp» y lo envías tú."),
+        ("Ver sus compras", "Cada compra con lo que falta, sus pagos y la opción de anularla."),
     ])
     pdf.p(
-        "Si escribes una variante que ya existe, aunque sea con otras mayúsculas o "
-        "espacios, no se duplica: el sistema te devuelve la que ya estaba."
-    )
-    pdf.nota(
-        "Una variante vendida no cambia de talla ni de color",
-        "Cambiarla reescribiría el historial: diría que se vendió una M cuando se vendió "
-        "una S. Si te equivocaste, crea la variante correcta y descataloga la otra. El "
-        "nombre del modelo sí se puede corregir.",
-    )
-    pdf.h2("Agregar atributos: material, largo, estilo")
-    pdf.p(
-        "Talla y color vienen de fábrica. En Ajustes → Atributos de producto puedes "
-        "crear otros, cargar sus valores sugeridos y elegir el orden en que aparecen en "
-        "el nombre. Un atributo que ya no uses se desactiva, no se borra: las prendas "
-        "que lo tienen lo conservan."
-    )
-    pdf.h2("Cargar los costos que faltan")
-    pdf.p(
-        "Menú Operación → Productos → **Revisión**. Ahí quedan las prendas creadas sin "
-        "costo (por ejemplo, desde una venta). Cada una pide su categoría, el modelo de "
-        "precio y el costo, y el botón \"Aprobar\" la activa."
-    )
-    pdf.tabla(
-        ["Modelo de precio", "Qué significa"],
-        [
-            ["Margen sobre costo",
-             "Se carga el costo y el sistema calcula los precios aplicando el margen. "
-             "Es el caso normal."],
-            ["Precio de lista",
-             "Se carga el precio de etiqueta. Para prendas con precio fijo, donde el "
-             "precio no se deriva del costo."],
-        ],
-        [0.3, 0.7],
-    )
-    pdf.nota(
-        "Revisa los márgenes antes de la primera venta",
-        "La política de precios viene con los márgenes de otra tienda (+70 % en divisa "
-        "y +120 % a tasa BCV sobre el costo). Ajústalos a los tuyos en Ajustes → "
-        "Política: cambiarlos afecta a todas las ventas siguientes.",
-        alerta=True,
-    )
-    pdf.h2("El stock")
-    pdf.p(
-        "Cada variante tiene su stock. Sube con las compras, baja con las ventas y se "
-        "puede ajustar desde la pantalla de productos; cada movimiento queda en un libro, "
-        "así que siempre se puede explicar de dónde salió cada unidad."
+        "«Vence pronto» quiere decir que le toca pagar en los próximos 3 días: es el mejor "
+        "momento para recordarle. Si una clienta no tiene teléfono, la tarjeta te ofrece "
+        "«Agregar su teléfono»."
     )
 
     # ----------------------------------------------------------------------- 8
-    pdf.h1("SECCIÓN 9", "Compras y proveedores")
+    pdf.h1("PASO 8", "Verificar los pagos en el banco")
     pdf.p(
-        "Menú Operación → Compras. Cada lote aumenta el stock y actualiza el costo de "
-        "los productos que trae."
+        "Un pago anotado no siempre es un pago que llegó. En Caja (o en Configuración → "
+        "Pagos por verificar) están los pagos que todavía no comparaste con tu cuenta. El "
+        "número rojo del menú dice cuántos faltan."
     )
-    pdf.h2("La condición es lo más importante del formulario")
-    pdf.p(
-        "De ella depende qué pasa con el dinero, no solo la etiqueta:"
-    )
-    pdf.tabla(
-        ["Condición", "Qué implica"],
-        [
-            ["Contado", "Ya se pagó. No aparece en cuentas por pagar."],
-            ["Crédito", "Queda debiendo. Aparece en cuentas por pagar."],
-            ["Consignación",
-             "La mercancía está en el negocio pero no se debe hasta venderla. No "
-             "aparece en cuentas por pagar, porque lo que no se vende se devuelve."],
-            ["Anticipo",
-             "Se pagó antes de recibir la mercancía. Sigue como exigible hasta que se "
-             "registre el pago."],
-        ],
-        [0.22, 0.78],
-    )
-    pdf.p(
-        "Con crédito, el campo de método de pago queda deshabilitado: todavía no se "
-        "pagó nada, y el método se elige al registrar el pago."
-    )
-    pdf.h2("Pagar al proveedor")
-    pdf.p(
-        "En cada lote con saldo aparece \"Registrar pago\". Pide el monto, el método "
-        "—efectivo divisa, efectivo bolívares, pago móvil, transferencia, USDT, Zelle, "
-        "Binance u otro— y la referencia."
-    )
-    pdf.nota(
-        "Dos cifras que parecen la misma y no lo son",
-        "El saldo del lote es lo comprado menos lo pagado, y es la cifra que tiene que "
-        "cuadrar contra el libro. Lo exigible es lo que de verdad hay que pagarle a "
-        "alguien: excluye el contado, que ya salió, y la consignación, que todavía no "
-        "se debe. En Finanzas verás la misma distinción entre la mercancía que entró y "
-        "el dinero que salió de caja.",
-    )
-    pdf.h2("Proveedores")
-    pdf.p(
-        "El botón \"Proveedor\" abre el alta y, debajo, la lista de los registrados. "
-        "El lápiz de cada uno permite corregir su nombre, contacto, teléfono y correo."
-    )
+    pdf.pasos([
+        "Abre la app de tu banco al lado.",
+        "Marca los pagos que sí ves en tu cuenta y toca «Confirmar».",
+        "Si uno no llegó, toca «Rechazar» y escribe por qué. La clienta vuelve a deberlo.",
+    ])
 
     # ----------------------------------------------------------------------- 9
-    pdf.h1("SECCIÓN 10", "Gastos")
+    pdf.h1("PASO 9", "Tu caja")
     pdf.p(
-        "Menú Operación → Gastos. Son los costos operativos, separados de la compra de "
-        "inventario: publicidad, envíos, empaque, servicios, comisiones."
+        "Menú → Caja. Sube con cada pago de tus clientas y baja con cada compra de "
+        "mercancía y cada gasto. Todo eso aparece solo."
     )
-    pdf.h2("Crear una categoría nueva")
+    pdf.vinetas([
+        ("Saldo registrado", "Todo lo que entró menos lo que salió, en dólares."),
+        ("Confirmado", "La parte que ya comprobaste en el banco."),
+        ("Por verificar", "Pagos anotados que todavía no comprobaste (paso 8)."),
+    ])
+    pdf.p("Lo único que anotas tú, con los botones de arriba:")
+    pdf.vinetas([
+        ("Puse dinero en la tienda", "Por ejemplo, plata tuya para comprar mercancía."),
+        ("Saqué dinero para mí", "Lo que te llevas."),
+        ("Dinero que tenía al empezar", "Una sola vez, al comenzar a usar el sistema."),
+        ("Corregir el saldo", "Si cuentas la plata y no coincide con lo anotado."),
+    ])
     pdf.p(
-        "El selector de categoría muestra las que el negocio ya usa, ordenadas por "
-        "frecuencia, y al final la opción \"Crear una nueva\". Escribiendo el nombre "
-        "queda creada; no hay que darla de alta en ningún otro lado."
-    )
-    pdf.p(
-        "Eso es a propósito: un catálogo cerrado obligaría a un trámite previo para "
-        "poder anotar un gasto apuntado en una hoja blanca, y entonces ese gasto no se "
-        "anota nunca."
-    )
-    pdf.h2("La nota")
-    pdf.p(
-        "Además de la descripción hay un campo de nota, para el detalle que después "
-        "haya que explicar: quién lo pidió, contra qué comprobante, a nombre de quién "
-        "salió. La descripción dice qué se pagó; la nota, todo lo demás."
+        "Abajo ves cada movimiento con cuánto quedó después, y puedes elegir «Este mes» o "
+        "«Mes pasado». También ves lo que entró y salió en cada moneda."
     )
 
     # ---------------------------------------------------------------------- 10
-    pdf.h1("SECCIÓN 11", "Recordatorios de cobro")
+    pdf.h1("PASO 10", "Compras de mercancía y gastos")
     pdf.p(
-        "Menú Principal → Recordatorios. El sistema arma el mensaje con el nombre del "
-        "cliente, lo que debe y los datos para pagarte, y genera un enlace de WhatsApp "
-        "con el número de esa persona. El envío lo hace una persona con un clic."
+        "Compras de mercancía: cuando compras prendas para vender. Cada línea suma "
+        "unidades a la prenda y anota lo que pagaste o lo que quedaste debiendo al "
+        "proveedor."
     )
     pdf.p(
-        "Puedes enviarlos de a uno o preparar un lote para varios deudores desde "
-        "Cobranza, seleccionando a quiénes."
-    )
-    pdf.nota(
-        "Si están bloqueados, faltan los datos de pago",
-        "No es una falla. Un recordatorio sin banco ni número al que transferir solo "
-        "genera una llamada de vuelta preguntando cómo pagar. Se completan en Ajustes "
-        "→ Datos de pago.",
-    )
-    pdf.p(
-        "Antes de enviar por lote, mira la columna del último aviso en Cobranza. "
-        "Avisarle dos veces el mismo día a la misma persona cansa y hace que dejen de "
-        "leer los mensajes."
+        "Gastos: lo que cuesta mantener la tienda (publicidad, envíos, empaques). Toca "
+        "«Anotar un gasto», elige si lo pagaste en bolívares o en dólares y escribe el "
+        "monto: en bolívares, el sistema lo convierte con la tasa BCV del día."
     )
 
     # ---------------------------------------------------------------------- 11
-    pdf.h1("SECCIÓN 12", "Gestión y control")
-    pdf.vinetas([
-        ("Resumen",
-         "La foto del día: ventas, cobros y lo que está por vencer. Es la pantalla con "
-         "la que conviene empezar la jornada."),
-        ("Caja",
-         "Cuánta plata tiene el negocio y por qué movimiento llegó a eso. Se explica "
-         "más abajo."),
-        ("Finanzas",
-         "Ingresos, costos, margen y cuentas por pagar del período. Distingue la "
-         "mercancía que entró del dinero que salió de caja, que son dos preguntas "
-         "distintas."),
-        ("Socios",
-         "El reparto de la utilidad. Mientras seas la única socia te corresponde el "
-         "100 %; si algún día se suma otra, el reparto se calcula según el capital de "
-         "cada una."),
-        ("Reportes",
-         "Informes descargables para revisar fuera del sistema o compartir."),
-    ])
-    pdf.h2("La caja")
+    pdf.h1("PASO 11", "Corregir un error")
     pdf.p(
-        "Menú Gestión → Caja. Es el capital disponible que antes se llevaba a mano en "
-        "los informes: sube con cada cobro y baja con cada compra pagada y cada gasto. "
-        "Todo eso aparece solo; no hay que cargar nada dos veces."
+        "Todo se puede corregir, y nada se borra: queda lo que pasó y su corrección. "
+        "Siempre te pide un motivo corto, para que dentro de un mes se entienda qué pasó."
     )
+    pdf.h2("Anular un pago")
     pdf.p(
-        "Cada fila muestra el movimiento y el saldo que quedó después de él, contando "
-        "toda la historia. Arriba, el saldo de hoy, y para el período elegido cuánto "
-        "había al inicio, cuánto entró, cuánto salió y con cuánto cerró."
-    )
-    pdf.p(
-        "Lo único que se carga a mano, con el botón \"Aporte, retiro o ajuste\", es lo "
-        "que no pasa por otra pantalla:"
+        "En Por cobrar → Ver sus compras → Ver pagos, cada pago tiene «Anular este pago». "
+        "Te pregunta por qué:"
     )
     pdf.vinetas([
-        ("Aporte", "La plata que pone un socio, por ejemplo para pagar un lote."),
-        ("Retiro", "La plata que se lleva un socio."),
-        ("Ajuste", "Para arrancar la caja con un saldo inicial o cuadrarla contra lo "
-         "que hay de verdad. Puede sumar o restar."),
+        ("Lo cargué mal", "El monto o la clienta estaban equivocados. Se corrige en la "
+         "fecha original del pago."),
+        ("Le devolví la plata hoy", "Una devolución de verdad, con fecha de hoy."),
     ])
-    pdf.p(
-        "Ponle siempre la fecha en que se movió la plata. Un movimiento cargado mal no "
-        "se borra: se anula con su motivo y deja de contar."
-    )
-    pdf.nota(
-        "Si la caja da negativa en algún momento, falta un aporte",
-        "La pantalla lo avisa. Casi siempre es una compra pagada con dinero de los "
-        "socios cuyo aporte no se registró. Un reverso de cobro no cuenta como salida: "
-        "resta de lo cobrado.",
-        alerta=True,
-    )
-    pdf.h2("Auditoría")
-    pdf.p(
-        "Menú Gestión → Auditoría. Es el control de calidad del sistema y tiene cuatro "
-        "miradas:"
-    )
-    pdf.vinetas([
-        ("Conciliación",
-         "Comprueba que las ventas, los pagos y el stock cuadren entre sí. Lo que "
-         "quieres ver siempre es \"cuadra\"."),
-        ("Actividad",
-         "Quién hizo qué y cuándo, incluidas todas las anulaciones y reversos con su "
-         "motivo. Entre socios, esto evita conversaciones incómodas."),
-        ("Fuga de precio",
-         "Ventas que salieron por debajo de la política, con la justificación que se "
-         "escribió. Sirve para ver si los descuentos se están volviendo la norma."),
-        ("Bajo costo",
-         "Productos cuyo precio quedó peligrosamente cerca del costo, o por debajo."),
+    pdf.h2("Un pago cargado a la clienta equivocada")
+    pdf.pasos([
+        "Anula el pago en la clienta equivocada, eligiendo «Lo cargué mal».",
+        "Vuelve a registrarlo en la clienta correcta, con la misma fecha y monto.",
+        "Deja el número de referencia vacío y escríbelo en «Agregar una nota»: el pago "
+        "anulado ya lo tiene, y el sistema no deja repetirlo.",
     ])
-    pdf.nota(
-        "Si aparece un número rojo junto a Auditoría",
-        "Es la cantidad de asuntos críticos por revisar. Entra y lee qué son. Casi "
-        "siempre es un dato que falta, no un problema grave, pero acumularlos hace que "
-        "los números del mes dejen de ser confiables.",
+    pdf.h2("Anular una venta")
+    pdf.p(
+        "En Por cobrar → Ver sus compras → «Anular venta». Las prendas vuelven al "
+        "inventario. Si la venta ya tiene pagos, primero hay que anularlos."
     )
+    pdf.p("En Caja, lo que anotaste tú (dinero que pusiste o sacaste) también se puede anular.")
 
     # ---------------------------------------------------------------------- 12
-    pdf.h1("SECCIÓN 13", "Ajustes")
-    pdf.p(
-        "Menú Gestión → Ajustes. Como administradora puedes tocar todo esto, así que "
-        "conviene saber qué hace cada cosa antes de cambiarla."
-    )
-    pdf.tabla(
-        ["Ajuste", "Qué controla"],
-        [
-            ["Datos de pago",
-             "Banco, documento y teléfono que aparecen en los recordatorios y recibos. "
-             "Sin esto, los recordatorios no se envían."],
-            ["Tasas",
-             "Las cinco series que el sistema captura solo cada día: dólar BCV, dólar "
-             "paralelo, USDT, euro oficial y euro paralelo. La app las trae sola cuando "
-             "hacen falta, sin depender de que nadie las cargue. Se puede corregir la de un "
-             "día a mano con un motivo, y esa corrección no la pisa la captura "
-             "automática del día siguiente."],
-            ["Política",
-             "Las reglas de precio contra las que compara el guardia. Cambiarlas afecta "
-             "a todas las ventas siguientes."],
-            ["Usuarios",
-             "Crear cuentas y regenerar códigos de activación."],
-            ["Atributos de producto",
-             "Talla, color y los que agregues. Sus valores sugeridos y el orden en que "
-             "aparecen en el nombre de cada prenda."],
-            ["Automatizaciones",
-             "El estado de las tareas diarias. Deberían estar todas en \"ok\"."],
-            ["Mi contraseña",
-             "Cambiar la tuya. Al cambiarla se cierran todas tus sesiones abiertas."],
-        ],
-        [0.24, 0.76],
-    )
+    pdf.h1("PASO 12", "Cómo va la tienda")
+    pdf.vinetas([
+        ("Ventas y cobros", "Cuánto vendiste y cuánto te pagaron en las fechas que elijas, "
+         "por prenda, clienta o forma de pago."),
+        ("Ganancias", "Lo que vendiste, menos lo que te costaron las prendas y los gastos. "
+         "También cuánto debes a proveedores y cuánto valen tus prendas."),
+        ("Descargar reportes", "Archivos que se abren en Excel, y el recibo en PDF de cada "
+         "pago para enviárselo a la clienta."),
+    ])
 
     # ---------------------------------------------------------------------- 13
-    pdf.h1("SECCIÓN 14", "Cuando algo no funciona")
+    pdf.h1("PASO 13", "Si algo no funciona")
     pdf.tabla(
-        ["Lo que ves", "Qué significa y qué hacer"],
+        ["Lo que ves", "Qué hacer"],
         [
-            ["La página tarda muchísimo en abrir",
-             "El servidor estaba dormido. Espera hasta un minuto sin recargar ni volver "
-             "a pulsar. Pasa solo en la primera carga después de un rato sin uso."],
-            ["El botón de registrar venta está gris",
-             "Falta elegir la moneda de cotización, o todavía no cargaste ninguna línea."],
-            ["\"No hay stock suficiente\"",
-             "Marca la casilla ámbar de venta sobre pedido. Y carga el stock real del "
-             "producto cuando puedas."],
-            ["No me deja guardar la venta y hay un recuadro rojo",
-             "Es el guardia de precio. El recuadro dice exactamente qué pasa. Casi "
-             "siempre es escribir el motivo del descuento."],
-            ["\"El correo o la contraseña no coinciden\"",
-             "Revisa que no haya un espacio al final, sobre todo en el teléfono, donde "
-             "el teclado lo agrega al autocompletar."],
-            ["Los recordatorios están en gris",
-             "Faltan los datos de pago. Ajustes → Datos de pago."],
-            ["No me deja anular una venta",
-             "Tiene abonos sin reversar. Revérsalos primero desde \"Ver abonos\"."],
-            ["El número rojo en \"Confirmar pagos\" no baja",
-             "Hay pagos sin verificar contra el banco. No bloquean nada, pero mientras no "
-             "se confirmen no hay constancia de que la plata llegó."],
-            ["Un cliente aparece dos veces",
-             "Se crearon dos fichas de la misma persona. Avisa antes de seguir "
-             "cargándole ventas: hay que fusionarlas para que la deuda quede en una."],
+            ["«No pudimos cargar…»", "Es la conexión. Revisa tu internet y toca «Volver a "
+             "intentar». Lo que ya estaba guardado no se perdió."],
+            ["Tarda mucho la primera vez del día", "Espera hasta un minuto: el sistema se "
+             "estaba despertando."],
+            ["«La sesión expiró»", "Vuelve a entrar con tu correo y contraseña."],
+            ["Un aviso rojo al guardar", "Léelo: dice qué falta o qué está mal y cómo "
+             "seguir. No se guardó nada a medias."],
+            ["No sabes si se guardó", "Antes de repetirlo, mira en Por cobrar o en Caja si "
+             "ya aparece. Así no queda cargado dos veces."],
         ],
         [0.34, 0.66],
     )
 
     # ---------------------------------------------------------------------- 14
-    pdf.h1("SECCIÓN 15", "Cuidados básicos")
+    pdf.h1("PASO 14", "Cuidados básicos")
     pdf.vinetas([
-        ("Tu contraseña es tuya y no se comparte.",
-         "El sistema registra quién hizo cada operación. Si prestas tu acceso, lo que "
-         "haga esa persona queda a tu nombre."),
-        ("Registra el mismo día.",
-         "Una venta o un abono anotado tres días después ya compite con la memoria. Y "
-         "la fecha del formulario es la fecha real del hecho, no la del día en que lo "
-         "cargas: de eso depende la tasa con que se convierte."),
-        ("La referencia del pago no es opcional en la práctica.",
-         "Es lo único que permite encontrar ese pago en el banco cuando algo no cuadra."),
-        ("Confirma la tasa cada mañana.",
-         "El sistema la captura solo, pero vale mirarla. Es el dato que más "
-         "silenciosamente descuadra las cuentas."),
-        ("Al corregir, escribe un motivo que se entienda en tres meses.",
-         "\"Error\" no explica nada. \"Cargada dos veces por equivocación\" sí."),
-        ("Si algo te parece raro, no lo corrijas por tu cuenta.",
-         "Avisa primero. Un número que parece mal casi siempre es un dato que falta, y "
-         "\"arreglarlo\" a mano tapa el problema real."),
+        ("Tu contraseña es solo tuya", "No la compartas. Si alguien te ayuda en la tienda, "
+         "créale su propia cuenta en Configuración → Personas con acceso."),
+        ("En un teléfono prestado", "Cierra sesión al terminar (botón al final del menú)."),
+        ("Una vez por semana", "Verifica los pagos en el banco y mira quién tiene atraso."),
+        ("Para cambiar la contraseña", "Configuración → Mi contraseña."),
     ])
-    pdf.ln(3)
-    pdf.set_draw_color(*BORDE)
-    pdf.set_line_width(0.2)
-    pdf.line(pdf.l_margin, pdf.get_y(), pdf.w - pdf.r_margin, pdf.get_y())
-    pdf.ln(5)
     pdf.set_font("DejaVu", "", 9.3)
     pdf.set_text_color(*SUAVE)
+    pdf.ln(2)
     pdf.multi_cell(
         0, 5.2,
-        "Ante cualquier duda, consulta a quien te da soporte técnico antes de "
-        "improvisar. Es más rápido preguntar que deshacer.",
+        "Ante cualquier duda, pregunta a quien te ayuda con el sistema antes de improvisar. "
+        "Es más rápido preguntar que deshacer.",
         new_x=XPos.LMARGIN, new_y=YPos.NEXT,
     )
 

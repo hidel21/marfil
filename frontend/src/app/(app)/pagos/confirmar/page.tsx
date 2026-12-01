@@ -148,7 +148,7 @@ export default function ConfirmarPagos() {
               <Th>Método</Th>
               <Th>Referencia</Th>
               <Th className="text-right">Recibido</Th>
-              <Th className="text-right">Abona</Th>
+              <Th className="text-right">En dólares</Th>
               <Th>{pendientes ? "Registrado por" : "Verificado"}</Th>
               {pendientes && <Th />}
             </tr>
@@ -244,7 +244,7 @@ function Rechazar({ pago }: { pago: PagoAVerificar }) {
       <Input
         value={motivo}
         onChange={(e) => setMotivo(e.target.value)}
-        placeholder="Motivo, ej. no aparece en el BNC"
+        placeholder="¿Por qué? Ej. no aparece en el banco"
         className="h-7 w-52 text-xs"
         autoFocus
       />
