@@ -1660,6 +1660,11 @@ def test_inicializar_admin_activa_la_cuenta_una_sola_vez(cliente_api, engine_api
     obtener_settings.cache_clear()
     monkeypatch.setattr(sesion_db, "_engine", None)
     monkeypatch.setattr(sesion_db, "_SessionLocal", None)
+    # Como en la imagen de producción: sin `email-validator`. Con `EmailStr` el primer
+    # despliegue falló justo aquí, aunque este test pasaba en local.
+    import sys
+
+    monkeypatch.setitem(sys.modules, "email_validator", None)
     correo = f"ariana.{uuid4().hex[:6]}@zafiro-shop.example"
     monkeypatch.setenv("ADMIN_EMAIL", correo.upper())
     monkeypatch.setenv("ADMIN_NOMBRE", "Ariana V.")

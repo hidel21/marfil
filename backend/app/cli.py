@@ -180,6 +180,20 @@ def _estado() -> int:
     return 0
 
 
+def _correo_plausible(email: str) -> bool:
+    """La misma regla que la app usa al crear usuarios, más un dominio con punto.
+
+    Sin `EmailStr` a propósito: necesita el paquete `email-validator`, que no está entre
+    las dependencias de producción. Con él, el primer despliegue de Zafiro migró la base
+    y después falló al activar la cuenta (ImportError dentro del contenedor).
+    """
+    usuario, arroba, dominio = email.partition("@")
+    return bool(
+        arroba and usuario and "." in dominio.strip(".") and " " not in email
+        and "@" not in dominio
+    )
+
+
 def _inicializar_admin() -> int:
     """Activa una sola vez la cuenta sembrada, con el correo y la clave del entorno.
 
@@ -194,8 +208,6 @@ def _inicializar_admin() -> int:
     activada, las variables se ignoran: un reinicio nunca pisa una clave cambiada, y
     una variable vieja o mal escrita no impide arrancar.
     """
-    from pydantic import EmailStr, TypeAdapter, ValidationError
-
     from app.core.identidad import ADMIN_PROVISIONAL_EMAIL
 
     with sesion_manual() as s:
@@ -237,12 +249,14 @@ def _inicializar_admin() -> int:
                 file=sys.stderr,
             )
             return 1
+        if not _correo_plausible(email):
+            print(f"No se pudo activar la administradora: ADMIN_EMAIL {email!r} no parece "
+                  "un correo.", file=sys.stderr)
+            return 1
         try:
             password_hash = hashear_password(password)
-            email = str(TypeAdapter(EmailStr).validate_python(email)).lower()
-        except ValueError as exc:  # ValidationError también es ValueError
-            motivo = "ADMIN_EMAIL inválido" if isinstance(exc, ValidationError) else str(exc)
-            print(f"No se pudo activar la administradora: {motivo}.", file=sys.stderr)
+        except ValueError as exc:
+            print(f"No se pudo activar la administradora: {exc}", file=sys.stderr)
             return 1
         ocupado = s.execute(
             text("SELECT 1 FROM usuarios WHERE email = :e AND id <> :i"),
