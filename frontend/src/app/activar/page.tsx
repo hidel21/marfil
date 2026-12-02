@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, FalloApi } from "@/lib/api";
-import { Aviso, Boton, Campo, Input, Tarjeta } from "@/components/ui";
+import { Aviso, Boton, Campo, Input, Tarjeta, InputClave } from "@/components/ui";
 
 /**
  * Activación de cuenta.
@@ -57,6 +57,10 @@ export default function Activar() {
           <Campo etiqueta="Tu correo" requerido>
             <Input
               type="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -75,8 +79,7 @@ export default function Activar() {
             requerido
             ayuda="Al menos 8 caracteres."
           >
-            <Input
-              type="password"
+            <InputClave
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
@@ -85,8 +88,7 @@ export default function Activar() {
             />
           </Campo>
           <Campo etiqueta="Repítela" requerido>
-            <Input
-              type="password"
+            <InputClave
               value={repetir}
               onChange={(e) => setRepetir(e.target.value)}
               autoComplete="new-password"

@@ -7,7 +7,7 @@ import { LockKeyhole } from "lucide-react";
 import { FalloApi } from "@/lib/api";
 import { useSesion } from "@/hooks/sesion";
 import { Marca } from "@/components/marca";
-import { Aviso, Boton, Campo, Input, Tarjeta } from "@/components/ui";
+import { Aviso, Boton, Campo, Input, Tarjeta, InputClave } from "@/components/ui";
 
 export default function Login() {
   const { entrar } = useSesion();
@@ -52,6 +52,10 @@ export default function Login() {
           <Campo etiqueta="Correo" requerido>
             <Input
               type="email"
+              inputMode="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="username"
@@ -59,8 +63,7 @@ export default function Login() {
             />
           </Campo>
           <Campo etiqueta="Contraseña" requerido>
-            <Input
-              type="password"
+            <InputClave
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"

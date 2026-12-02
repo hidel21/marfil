@@ -1,7 +1,8 @@
 "use client";
 
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { CLASES_TONO, type Tono } from "@/lib/semaforo";
 
 /** Piezas de interfaz. Chicas, sin librería: son ocho y se leen enteras. */
@@ -298,5 +299,36 @@ export function Opciones<T extends string>({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Campo de contraseña con «ver / ocultar».
+ *
+ * En el teléfono es fácil tocar una letra de al lado sin darse cuenta, y con los
+ * puntitos no hay cómo verlo: el «no coinciden» parece un error del sistema.
+ */
+export function InputClave({ className, ...props }: Omit<React.ComponentProps<"input">, "type">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <span className="relative block">
+      <input
+        {...props}
+        type={visible ? "text" : "password"}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        className={clsx(claseInput, "pr-14", className)}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+        aria-pressed={visible}
+        className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-texto-suave hover:text-marca"
+      >
+        {visible ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+      </button>
+    </span>
   );
 }

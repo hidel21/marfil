@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Aviso, Boton, Campo, Input, Tarjeta, Titulo } from "@/components/ui";
+import { Aviso, Boton, Campo, InputClave, Tarjeta, Titulo } from "@/components/ui";
 import { useCambiarPassword, useSesion } from "@/hooks/sesion";
 import { FalloApi } from "@/lib/api";
 
@@ -50,16 +50,14 @@ export default function MiClave() {
       <Tarjeta className="max-w-sm">
         <form onSubmit={onSubmit} className="space-y-4">
           <Campo etiqueta="Contraseña actual">
-            <Input
-              type="password"
+            <InputClave
               value={actual}
               onChange={(e) => setActual(e.target.value)}
               autoComplete="current-password"
             />
           </Campo>
           <Campo etiqueta="Nueva" requerido ayuda="Al menos 8 caracteres.">
-            <Input
-              type="password"
+            <InputClave
               value={nueva}
               onChange={(e) => setNueva(e.target.value)}
               autoComplete="new-password"
@@ -68,8 +66,7 @@ export default function MiClave() {
             />
           </Campo>
           <Campo etiqueta="Repítela" requerido>
-            <Input
-              type="password"
+            <InputClave
               value={repetir}
               onChange={(e) => setRepetir(e.target.value)}
               autoComplete="new-password"
