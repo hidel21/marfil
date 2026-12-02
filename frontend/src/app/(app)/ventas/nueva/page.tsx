@@ -90,10 +90,15 @@ export default function NuevaVenta() {
     firma: string;
     valor: Cotizacion;
   } | null>(null);
+  // Si la cotización falla, se dice y se ofrece reintentar: antes «Guardar» no hacía
+  // nada y no había forma de saber por qué.
+  const [errorCotizacion, setErrorCotizacion] = useState<string | null>(null);
+  const [reintento, setReintento] = useState(0);
 
   const canalElegido = canal || (moneda === "USD" ? "efectivo_usd" : "pago_movil");
   const pagaEnBs = esCanalBs(canalElegido);
-  const plazo = condicion === "todo" ? 0 : Math.max(0, diasEntre(fechaVenta, fechaPromesa));
+  const diasHastaPromesa = diasEntre(fechaVenta, fechaPromesa);
+  const plazo = condicion === "todo" ? 0 : Math.max(0, diasHastaPromesa);
 
   // Lo que se cotiza no incluye el pago: escribir la referencia no tiene por qué
   // volver a preguntarle precios al servidor.
@@ -128,6 +133,7 @@ export default function NuevaVenta() {
     const t = setTimeout(() => {
       cotizar.mutate(cuerpo, {
         onSuccess: (valor) => {
+          setErrorCotizacion(null);
           setResultadoCotizacion({ firma: firmaCuerpo, valor });
           // Si cambió la moneda, las prendas que nadie tocó toman el precio de la nueva.
           setLineas((prev) => {
@@ -141,15 +147,15 @@ export default function NuevaVenta() {
             return cambio ? nuevas : prev;
           });
         },
-        onError: () =>
-          setResultadoCotizacion((anterior) =>
-            anterior?.firma === firmaCuerpo ? null : anterior,
-          ),
+        onError: (err) => {
+          setErrorCotizacion(err instanceof FalloApi ? err.mensaje : "No pudimos calcular el precio.");
+          setResultadoCotizacion((anterior) => (anterior?.firma === firmaCuerpo ? null : anterior));
+        },
       });
     }, 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firmaCuerpo, listoParaCotizar]);
+  }, [firmaCuerpo, listoParaCotizar, reintento]);
 
 
   function agregar(p: { producto_id: number; nombre: string; precio_politica_usd: string | null }) {
@@ -191,9 +197,12 @@ export default function NuevaVenta() {
     else if (total && montoParteUsd && montoParteUsd.gte(total))
       faltantes.push("Lo que pagó cubre todo: elige «Pagó todo».");
   }
-  if (condicion !== "todo" && plazo < 0) faltantes.push("La fecha de pago no puede ser anterior a la venta.");
-  if (condicion === "todo" && pagaEnBs && !tasa.data?.valor)
-    faltantes.push("Falta la tasa BCV de ese día: elige otra fecha o paga en dólares.");
+  if (condicion !== "todo" && diasHastaPromesa < 0)
+    faltantes.push("La fecha en que va a pagar no puede ser anterior a la venta.");
+  if (condicion !== "despues" && pagaEnBs && !tasa.data?.valor)
+    faltantes.push("Falta la tasa BCV de ese día: elige otra fecha o que pague en dólares.");
+  if (listoParaCotizar && !cotizacion)
+    faltantes.push(errorCotizacion ? "No pudimos calcular el precio: toca «Recalcular»." : "Calculando el precio…");
 
   async function guardar() {
     setIntentoGuardar(true);
@@ -314,7 +323,24 @@ export default function NuevaVenta() {
             {condicion !== "despues" && (
               <div className="grid gap-3 sm:grid-cols-2">
                 <Campo etiqueta="¿Con qué pagó?" requerido>
-                  <Select value={canalElegido} onChange={(e) => setCanal(e.target.value)}>
+                  <Select
+                    value={canalElegido}
+                    onChange={(e) => {
+                      const nuevo = e.target.value;
+                      setCanal(nuevo);
+                      // El precio sigue a cómo paga: pago móvil es precio en bolívares, Zelle
+                      // es precio en dólares. Si no, se cobraba el precio de la otra moneda.
+                      const segun: Moneda = esCanalBs(nuevo) ? "VES" : "USD";
+                      if (moneda && segun !== moneda) {
+                        setMoneda(segun);
+                        toast.info(
+                          segun === "VES"
+                            ? "Cambiamos a «En bolívares»: el precio se ajustó."
+                            : "Cambiamos a «En dólares o USDT»: el precio se ajustó.",
+                        );
+                      }
+                    }}
+                  >
                     <optgroup label="En bolívares">
                       {CANALES_BS.map((c) => (
                         <option key={c.valor} value={c.valor}>{c.etiqueta}</option>
@@ -433,6 +459,17 @@ export default function NuevaVenta() {
                   <li key={f}>• {f}</li>
                 ))}
               </ul>
+            )}
+            {errorCotizacion && listoParaCotizar && !cotizacion && (
+              <div className="mt-3">
+                <Aviso
+                  tono="critico"
+                  titulo="No pudimos calcular el precio"
+                  accion={<Boton variante="secundario" onClick={() => setReintento((n) => n + 1)}>Recalcular</Boton>}
+                >
+                  {errorCotizacion}
+                </Aviso>
+              </div>
             )}
             {cotizacion?.bloqueada && (
               <p className="mt-3 rounded-lg bg-critico-suave p-3 text-sm text-critico">

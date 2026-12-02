@@ -11,8 +11,6 @@ import { CANALES_BS, CANALES_DIVISA, etiquetaCanal } from "@/lib/canales";
 import { bs, d, usd } from "@/lib/dinero";
 import { fecha, hoyLocal } from "@/lib/formato";
 
-const hoy = hoyLocal();
-const inicioMes = `${hoy.slice(0, 8)}01`;
 /**
  * Arranque para una tienda sin gastos todavía. Las que se usan de verdad salen del
  * backend, así que esta lista solo cubre el primer gasto y después queda de complemento.
@@ -27,7 +25,10 @@ const OTRA = "__otra__";
  * escribía en dólares, y la dueña tenía que hacer la cuenta a mano.
  */
 export default function Gastos() {
-  const [desde, setDesde] = useState(inicioMes);
+  // Dentro del componente: si la app queda abierta pasada la medianoche, «hoy» tiene
+  // que ser el día nuevo, no el de cuando se cargó la página.
+  const hoy = hoyLocal();
+  const [desde, setDesde] = useState(`${hoy.slice(0, 8)}01`);
   const [hasta, setHasta] = useState(hoy);
   const [formulario, setFormulario] = useState(false);
   const consulta = useGastos({ desde, hasta });
@@ -97,6 +98,7 @@ export default function Gastos() {
 function NuevoGasto({ alCerrar }: { alCerrar: () => void }) {
   const crear = useCrearGasto();
   const categorias = useCategoriasGasto();
+  const hoy = hoyLocal();
   const [fechaGasto, setFechaGasto] = useState(hoy);
   const [categoria, setCategoria] = useState("");
   const [categoriaNueva, setCategoriaNueva] = useState("");

@@ -53,6 +53,7 @@ export default function Precios() {
     if (!revisados) marcarRevisados();
   }, [revisados, marcarRevisados]);
 
+  const esOtro = clave in OTROS;
   const valor = (c: string) => consulta.data?.parametros.find((p) => p.clave === c)?.valor;
   const pct = (v: string | undefined) => (v === undefined ? "—" : `${d(v).times(100).toDecimalPlaces(1).toString()} %`);
   const vendeA = (ganancia: string | number) => usd(d(COSTO_EJEMPLO).times(d(1).plus(d(ganancia))));
@@ -102,9 +103,14 @@ export default function Precios() {
             <ul className="mt-3 space-y-2">
               {Object.entries(OTROS).map(([c, etiqueta]) =>
                 valor(c) !== undefined ? (
-                  <li key={c} className="flex justify-between gap-3">
+                  <li key={c} className="flex flex-wrap items-center justify-between gap-3">
                     <span className="text-texto-suave">{etiqueta}</span>
-                    <strong>{pct(valor(c))}</strong>
+                    <span className="flex items-center gap-2">
+                      <strong>{pct(valor(c))}</strong>
+                      <Boton type="button" variante="secundario" onClick={() => { setClave(c); setPorcentaje(""); }}>
+                        Cambiar
+                      </Boton>
+                    </span>
                   </li>
                 ) : null,
               )}
@@ -113,23 +119,28 @@ export default function Precios() {
         </div>
 
         <Tarjeta>
-          <h2 className="marca-serif mb-4 text-xl">Cambiar lo que le ganas</h2>
+          <h2 className="marca-serif mb-4 text-xl">{esOtro ? `Cambiar: ${OTROS[clave]}` : "Cambiar lo que le ganas"}</h2>
           <form onSubmit={guardar} className="space-y-4">
-            <Opciones<string>
+            {esOtro && (
+              <button type="button" className="min-h-11 text-sm text-texto-suave underline" onClick={() => setClave("GANANCIA_DIVISA")}>
+                Volver a cambiar lo que le ganas
+              </button>
+            )}
+            {!esOtro && <Opciones<string>
               valor={clave}
               onCambiar={setClave}
               opciones={[
                 { valor: "GANANCIA_DIVISA", etiqueta: "En dólares" },
                 { valor: "GANANCIA_BCV", etiqueta: "En bolívares" },
               ]}
-            />
-            <Campo etiqueta="Nuevo porcentaje de ganancia" ayuda="Escribe solo el número. Ej. 70 para 70 %.">
+            />}
+            <Campo etiqueta={esOtro ? "Nuevo porcentaje" : "Nuevo porcentaje de ganancia"} ayuda="Escribe solo el número. Ej. 70 para 70 %.">
               <div className="flex items-center gap-2">
                 <Input type="number" inputMode="decimal" min="0" max="1000" step="0.1" value={porcentaje} onChange={(e) => setPorcentaje(e.target.value)} required />
                 <span className="text-lg">%</span>
               </div>
             </Campo>
-            {porcentaje !== "" && Number(porcentaje) >= 0 && (
+            {!esOtro && porcentaje !== "" && Number(porcentaje) >= 0 && (
               <p className="rounded-xl bg-marca-suave p-3 text-sm text-marca">
                 Con {porcentaje} %, una prenda que te cuesta {usd(COSTO_EJEMPLO)} se vendería en{" "}
                 <strong>{vendeA(d(porcentaje).div(100).toString())}</strong>.

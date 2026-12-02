@@ -272,7 +272,6 @@ function BotonOcultar({ id, nombre, estado }: { id: number; nombre: string; esta
  */
 function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
   const alta = useAltaRapida();
-  const ajustar = useAjustarStock();
   const atributos = useAtributos();
   const [nombre, setNombre] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -295,14 +294,17 @@ function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
         ...(categoria.trim() ? { linea: categoria.trim() } : {}),
         ...(costo ? { costo_usd: costo } : {}),
         ...(Object.keys(elegidos).length ? { atributos: elegidos } : {}),
+        ...(Number(unidades) > 0 ? { unidades: Number(unidades) } : {}),
       });
+      const cant = Number(unidades);
       if (r.ya_existia) {
-        toast.info(`${r.nombre} ya estaba cargada`, { description: "No se creó una repetida." });
+        toast.info(`${r.nombre} ya estaba cargada`, {
+          description:
+            cant > 0
+              ? "No se creó una repetida ni se cambiaron sus unidades: usa «Cambiar unidades» en esa prenda."
+              : "No se creó una repetida.",
+        });
       } else {
-        const cant = Number(unidades);
-        if (cant > 0) {
-          await ajustar.mutateAsync({ id: r.producto_id, stock_nuevo: cant, motivo: "Unidades al cargar la prenda" });
-        }
         toast.success(`${r.nombre} guardada`, {
           description:
             cant > 0
@@ -324,7 +326,7 @@ function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
     }
   }
 
-  const listo = nombre.trim().length >= 2 && !alta.isPending && !ajustar.isPending;
+  const listo = nombre.trim().length >= 2 && !alta.isPending;
 
   return (
     <Tarjeta className="mb-5">

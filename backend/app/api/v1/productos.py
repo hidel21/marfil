@@ -117,6 +117,10 @@ class AltaRapidaEntrada(BaseModel):
     #: La categoría de la prenda (vestidos, blusas...). Se guarda en `linea`.
     linea: str | None = Field(default=None, max_length=80)
     atributos: dict[str, str] | None = None
+    #: Cuántas hay ya en la tienda. Se registran en la misma transacción que la prenda:
+    #: en dos pedidos separados, si fallaba el segundo, la prenda quedaba sin unidades y
+    #: al reintentar «ya existía».
+    unidades: int | None = Field(default=None, ge=0, le=100_000)
 
 
 @router.post("/alta-rapida", status_code=201)
@@ -167,6 +171,15 @@ def alta_rapida(datos: AltaRapidaEntrada, db: SesionDb, actual: AdminOVendedor, 
             ),
         },
     ).scalar_one()
+    if datos.unidades:
+        db.execute(
+            text(
+                "INSERT INTO movimientos_stock (producto_id, tipo, cantidad, saldo_despues, "
+                "referencia_tabla, usuario_id, notas) "
+                "VALUES (:p, 'carga_inicial', :c, :c, 'alta_prenda', :u, :n)"
+            ),
+            {"p": nuevo, "c": datos.unidades, "u": actual.id, "n": "Unidades al cargar la prenda"},
+        )
     db.commit()
     return {
         "producto_id": nuevo,

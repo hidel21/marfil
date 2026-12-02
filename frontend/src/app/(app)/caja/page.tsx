@@ -53,7 +53,8 @@ const NOMBRE_TIPO: Record<MovimientoCaja["tipo"], string> = {
   ajuste: "Corrección del saldo",
 };
 
-const NOMBRE_MONEDA: Record<string, string> = { VES: "En bolívares", USD: "En dólares", USDT: "En USDT" };
+/** USD incluye lo que se anotó sin moneda (lo que pusiste o sacaste, gastos sin monto en Bs). */
+const NOMBRE_MONEDA: Record<string, string> = { VES: "En bolívares", USD: "En dólares (y lo anotado sin moneda)", USDT: "En USDT" };
 
 type Periodo = "todo" | "mes" | "mes-ant";
 
@@ -182,7 +183,8 @@ export default function Caja() {
                   ))}
                 </ul>
                 <p className="mt-1 text-xs text-texto-suave">
-                  Es lo que entró menos lo que salió en cada una. No incluye cuando cambias bolívares por dólares.
+                  Es lo que entró menos lo que salió en cada una. Lo que anotaste en dólares sin decir la
+                  moneda real cuenta como dólares, y no incluye cuando cambias bolívares por dólares.
                 </p>
               </div>
             )}

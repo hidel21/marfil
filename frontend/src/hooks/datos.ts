@@ -154,6 +154,8 @@ export function useAltaRapida() {
       linea?: string;
       /** {"talla": "M", "color": "Negro"}: cada combinación es su propia variante. */
       atributos?: Record<string, string>;
+      /** Unidades que ya hay: se guardan en la misma operación que la prenda. */
+      unidades?: number;
     }) =>
       api.post<{ producto_id: number; nombre: string; estado: string; ya_existia: boolean }>(
         "/productos/alta-rapida",

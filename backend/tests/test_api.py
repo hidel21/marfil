@@ -1899,3 +1899,21 @@ def test_un_choque_con_la_base_no_muestra_el_texto_de_postgres(cliente_api, toke
     r = cliente_api.post("/api/v1/pagos", headers=token, json={**cuerpo, "venta_id": otra})
     assert r.status_code == 409
     assert "violates" not in r.text and "uq_" not in r.json()["mensaje"]
+
+
+def test_prenda_nueva_con_unidades_en_una_sola_operacion(cliente_api, token, engine_api):
+    """Antes eran dos pedidos: si fallaba el segundo, quedaba sin unidades para siempre."""
+    r = cliente_api.post(
+        "/api/v1/productos/alta-rapida",
+        headers=token,
+        json={"nombre": f"Chaqueta {uuid4().hex[:6]}", "costo_usd": "20", "unidades": 3,
+              "atributos": {"talla": "M"}},
+    )
+    assert r.status_code == 201, r.text
+    with engine_api.connect() as c:
+        fila = c.execute(
+            text("SELECT p.stock, m.tipo::text AS tipo FROM productos p "
+                 "JOIN movimientos_stock m ON m.producto_id = p.id WHERE p.id = :i"),
+            {"i": r.json()["producto_id"]},
+        ).one()
+    assert (fila.stock, fila.tipo) == (3, "carga_inicial")

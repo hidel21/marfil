@@ -83,15 +83,25 @@ function NuevoPago() {
     clientas.find((c) => c.cliente_id === clienteId) ??
     (ventaId ? clientas.find((c) => c.ventas.some((v) => v.venta_id === ventaId)) : undefined);
   const compras = useMemo(() => clienta?.ventas ?? [], [clienta]);
-  // Con una sola compra pendiente no hay nada que elegir.
-  const venta = compras.find((v) => v.venta_id === ventaId) ?? (compras.length === 1 ? compras[0] : undefined);
+  // Con una sola compra pendiente no hay nada que elegir... salvo que se haya pedido
+  // una compra concreta (?venta=, desde Por cobrar) y esa ya no esté pendiente: ahí no
+  // se elige otra por su cuenta, porque el pago terminaría aplicado a otra compra.
+  const ventaPedidaPerdida = ventaId !== null && clienta !== undefined && !compras.some((v) => v.venta_id === ventaId);
+  const venta =
+    ventaId !== null
+      ? compras.find((v) => v.venta_id === ventaId)
+      : compras.length === 1
+        ? compras[0]
+        : undefined;
   const enBolivares = esCanalBs(canal);
   const tasaUsada = (otraTasa && tasaManual) || tasa.data?.valor || "";
+  // A centavos, como lo calcula el servidor: así el aviso de «pagó de más» aparece
+  // exactamente cuando el servidor lo rechazaría.
   const montoUsd =
     monto && enBolivares && tasaUsada && d(tasaUsada).gt(0)
-      ? d(monto).div(d(tasaUsada))
+      ? d(monto).div(d(tasaUsada)).toDecimalPlaces(2)
       : monto
-        ? d(monto)
+        ? d(monto).toDecimalPlaces(2)
         : null;
   const sobra = venta && montoUsd ? montoUsd.minus(d(venta.saldo_usd)) : null;
   const haySobrante = Boolean(sobra && sobra.gt(0.005));
@@ -99,6 +109,7 @@ function NuevoPago() {
 
   const faltantes: string[] = [];
   if (!clienta) faltantes.push("Elige a la clienta.");
+  else if (ventaPedidaPerdida) faltantes.push("Esa compra ya no está pendiente: elige otra.");
   else if (!venta) faltantes.push("Elige qué compra está pagando.");
   if (!monto || Number(monto) <= 0) faltantes.push("Escribe cuánto pagó.");
   if (enBolivares && !tasaUsada) faltantes.push("Falta la tasa de ese día: escribe la que usaste.");
@@ -181,7 +192,14 @@ function NuevoPago() {
               </Select>
             </Campo>
 
-            {clienta && compras.length > 1 && (
+            {ventaPedidaPerdida && (
+              <Aviso tono="ambar" titulo="Esa compra ya no está pendiente">
+                Puede que ya se haya pagado o anulado. Revisa abajo sus compras pendientes y elige la
+                que te está pagando.
+              </Aviso>
+            )}
+
+            {clienta && (compras.length > 1 || ventaPedidaPerdida) && (
               <div className="space-y-2">
                 <p className="text-sm font-medium">¿Qué compra está pagando?</p>
                 {compras.map((v) => (
@@ -217,6 +235,8 @@ function NuevoPago() {
                     value={canal}
                     onChange={(e) => {
                       setCanal(e.target.value);
+                      setTipoTasa("bcv");
+                      setAceptarSobrante(false);
                       setOtraTasa(false);
                       setTasaManual("");
                     }}
@@ -260,7 +280,7 @@ function NuevoPago() {
                   ) : otraTasa ? (
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Campo etiqueta="Tipo de tasa">
-                        <Select value={tipoTasa} onChange={(e) => { setTipoTasa(e.target.value); setTasaManual(""); }}>
+                        <Select value={tipoTasa} onChange={(e) => { setTipoTasa(e.target.value); setTasaManual(""); setAceptarSobrante(false); }}>
                           {TIPOS_TASA.map((t) => (
                             <option key={t.valor} value={t.valor}>{t.etiqueta}</option>
                           ))}
@@ -273,20 +293,23 @@ function NuevoPago() {
                           step="0.0001"
                           placeholder={tasa.data?.valor ?? ""}
                           value={tasaManual}
-                          onChange={(e) => setTasaManual(e.target.value)}
+                          onChange={(e) => {
+                            setTasaManual(e.target.value);
+                            setAceptarSobrante(false);
+                          }}
                         />
                       </Campo>
                     </div>
                   ) : tasa.data?.disponible ? (
                     <p>
-                      Tasa BCV del {fecha(fechaPago)}: <strong>{bs(tasa.data.valor ?? "0")} por $1</strong>.{" "}
+                      {TIPOS_TASA.find((x) => x.valor === tipoTasa)?.etiqueta ?? "Tasa"} del {fecha(fechaPago)}: <strong>{bs(tasa.data.valor ?? "0")} por $1</strong>.{" "}
                       <button type="button" className="underline" onClick={() => setOtraTasa(true)}>
                         Usar otra tasa
                       </button>
                     </p>
                   ) : (
                     <p>
-                      No encontramos la tasa BCV de ese día.{" "}
+                      No encontramos la tasa {(TIPOS_TASA.find((x) => x.valor === tipoTasa)?.etiqueta ?? "").toLowerCase()} de ese día.{" "}
                       <button type="button" className="underline" onClick={() => setOtraTasa(true)}>
                         Escribe la que usaste
                       </button>
@@ -330,6 +353,7 @@ function NuevoPago() {
                     max={hoy}
                     onChange={(e) => {
                       setFechaPago(e.target.value);
+                      setAceptarSobrante(false);
                       // La tasa escrita era de otro día.
                       setTasaManual("");
                     }}
