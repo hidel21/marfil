@@ -266,16 +266,22 @@ export function Opciones<T extends string>({
   opciones,
   onCambiar,
   columnas = 2,
+  fijas = false,
 }: {
   valor: T | "";
   opciones: Array<{ valor: T; etiqueta: string; detalle?: string }>;
   onCambiar: (v: T) => void;
   columnas?: 2 | 3;
+  /** Lado a lado también en el teléfono (opciones de texto corto). */
+  fijas?: boolean;
 }) {
   return (
     <div
       role="radiogroup"
-      className={clsx("grid gap-2", columnas === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}
+      className={clsx(
+        "grid gap-2",
+        fijas ? (columnas === 3 ? "grid-cols-3" : "grid-cols-2") : columnas === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2",
+      )}
     >
       {opciones.map((o) => {
         const activa = o.valor === valor;

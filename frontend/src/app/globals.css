@@ -91,7 +91,7 @@ textarea {
   padding-bottom: max(5.75rem, calc(4.75rem + env(safe-area-inset-bottom)));
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .safe-bottom {
     padding-bottom: 2rem;
   }

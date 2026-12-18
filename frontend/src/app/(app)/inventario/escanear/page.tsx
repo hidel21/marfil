@@ -232,7 +232,7 @@ export default function PaginaEscanear() {
       <Titulo
         detalle="Pasa los productos por la cámara o por la lectora: la lista se arma sola."
         accion={
-          <Link href="/inventario/etiquetas" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-borde bg-superficie px-4 text-sm font-semibold hover:bg-marca-suave">
+          <Link href="/inventario/etiquetas" className="hidden min-h-11 sm:inline-flex items-center gap-2 rounded-xl border border-borde bg-superficie px-4 text-sm font-semibold hover:bg-marca-suave">
             <Printer className="size-4" />
             Imprimir etiquetas
           </Link>
@@ -246,9 +246,10 @@ export default function PaginaEscanear() {
           <Opciones<Modo>
             valor={modo}
             onCambiar={setModo}
+            fijas
             opciones={[
               { valor: "sumar", etiqueta: "Sumar al inventario", detalle: "Llegó mercancía" },
-              { valor: "consultar", etiqueta: "Consultar", detalle: "Ver precio y existencias" },
+              { valor: "consultar", etiqueta: "Consultar", detalle: "Precio y existencias" },
             ]}
           />
         </div>
@@ -272,7 +273,7 @@ export default function PaginaEscanear() {
                 <Input
                   value={manual}
                   onChange={(e) => setManual(e.target.value)}
-                  placeholder="Escribe el código o usa la lectora USB aquí"
+                  placeholder="Código o lectora USB"
                   className="fuente-mono pl-10"
                   autoComplete="off"
                   autoCapitalize="off"
@@ -281,9 +282,9 @@ export default function PaginaEscanear() {
                   aria-label="Código"
                 />
               </label>
-              <Boton type="submit" disabled={!manual.trim() || buscando}>
+              <Boton type="submit" disabled={!manual.trim() || buscando} aria-label="Buscar código">
                 <Search className="size-4" />
-                Buscar
+                <span className="hidden sm:inline">Buscar</span>
               </Boton>
             </form>
             <p className="mt-2 text-xs text-texto-suave">

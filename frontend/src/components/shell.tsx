@@ -104,8 +104,8 @@ export function Shell({ children }: { children: ReactNode }) {
     .filter((e): e is Entrada => Boolean(e));
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="no-imprimir sticky top-0 hidden h-dvh flex-col border-r border-white/10 bg-navegacion text-white md:flex">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+      <aside className="no-imprimir sticky top-0 hidden h-dvh flex-col border-r border-white/10 bg-navegacion text-white lg:flex">
         {/* La franja violeta → turquesa de Hideldev: fina, para que se note sin gritar. */}
         <div className="franja-marca h-1 w-full" />
         <Link href="/dashboard" className="mx-4 mt-5 flex items-center rounded-2xl px-2 py-2 transition hover:bg-white/5" aria-label="Ir al resumen">
@@ -140,7 +140,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-w-0">
-        <header className="no-imprimir sticky top-0 z-30 flex h-16 items-center justify-between border-b border-borde bg-superficie/95 px-4 backdrop-blur md:hidden">
+        <header className="no-imprimir sticky top-0 z-30 flex h-16 items-center justify-between border-b border-borde bg-superficie/95 px-4 backdrop-blur lg:hidden">
           <Link href="/dashboard" aria-label="Ir al resumen"><Marca fondo="claro" tamano="sm" /></Link>
           <button onClick={() => setMenuAbierto(true)} className="grid size-11 place-items-center rounded-xl border border-borde bg-white" aria-label="Abrir menú"><Menu className="size-5" /></button>
         </header>
@@ -164,7 +164,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      <nav className="no-imprimir fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-superficie/97 px-2 pt-1.5 backdrop-blur md:hidden" style={{ gridTemplateColumns: `repeat(${accesosMoviles.length + 1}, minmax(0, 1fr))`, paddingBottom: "max(.4rem, env(safe-area-inset-bottom))" }}>
+      <nav className="no-imprimir fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-superficie/97 px-2 pt-1.5 backdrop-blur lg:hidden" style={{ gridTemplateColumns: `repeat(${accesosMoviles.length + 1}, minmax(0, 1fr))`, paddingBottom: "max(.4rem, env(safe-area-inset-bottom))" }}>
         {accesosMoviles.map((e) => (
           <Link key={e.ruta} href={e.ruta} className={clsx("relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium", activo(ruta, e.ruta) ? "font-semibold text-marca" : "text-texto-suave")}>
             <span className="[&>svg]:size-6">{e.icono}</span><span className="max-w-full truncate">{e.corta ?? e.etiqueta}</span>
@@ -175,7 +175,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </nav>
 
       {menuAbierto && (
-        <div className="fixed inset-0 z-50 bg-navegacion/45 backdrop-blur-sm md:hidden" onClick={() => setMenuAbierto(false)}>
+        <div className="fixed inset-0 z-50 bg-navegacion/45 backdrop-blur-sm lg:hidden" onClick={() => setMenuAbierto(false)}>
           <div className="absolute inset-y-0 right-0 w-[min(22rem,88vw)] overflow-y-auto bg-superficie p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-borde pb-4"><div><Marca fondo="claro" tamano="sm" /><p className="mt-1 text-xs text-texto-suave">{yo?.nombre}</p></div><button onClick={() => setMenuAbierto(false)} className="grid size-11 place-items-center rounded-xl border border-borde" aria-label="Cerrar menú"><X className="size-5" /></button></div>
             <nav className="py-4">
