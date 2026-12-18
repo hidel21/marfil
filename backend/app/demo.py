@@ -100,7 +100,12 @@ def sembrar() -> int:
         print("DEMO no está activado: no se siembra nada.")
         return 0
     email = os.getenv("DEMO_EMAIL", "").strip().lower()
-    password = os.getenv("DEMO_PASSWORD", "")
+    crudo = os.getenv("DEMO_PASSWORD", "")
+    password = crudo.strip()
+    if password != crudo:
+        # Un panel que guarda el valor en un cuadro de texto suele dejar un salto de
+        # línea al final: la clave guardada no coincidiría con la que se teclea.
+        print("Aviso: DEMO_PASSWORD tenía espacios o saltos de línea en los bordes; se ignoraron.")
     if not email or "@" not in email or len(password) < 8:
         print(
             "Faltan DEMO_EMAIL y/o DEMO_PASSWORD (mínimo 8 caracteres) para la cuenta demo.",
@@ -112,7 +117,17 @@ def sembrar() -> int:
         if s.execute(
             text("SELECT 1 FROM configuracion WHERE clave = :k"), {"k": CLAVE_MODO_DEMO}
         ).scalar():
-            print("Demo ya sembrada.")
+            # La clave de la cuenta demo sigue a DEMO_PASSWORD en cada arranque: para
+            # cambiarla (o corregirla) basta con editar la variable y volver a desplegar.
+            cambiadas = s.execute(
+                text("UPDATE usuarios SET password_hash = :h WHERE es_demo AND email = :e"),
+                {"h": hashear_password(password), "e": email},
+            ).rowcount
+            print(
+                "Demo ya sembrada; clave de la cuenta demo sincronizada."
+                if cambiadas
+                else f"Demo ya sembrada; no hay cuenta demo con el correo {email}."
+            )
             return 0
         if s.execute(
             text("SELECT EXISTS (SELECT 1 FROM productos) OR EXISTS (SELECT 1 FROM ventas)")

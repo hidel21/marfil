@@ -440,6 +440,19 @@ def test_sembrar_y_reiniciar_la_demo(base_demo, monkeypatch):
     assert stock_cafe == 14
     assert demo.sembrar() == 0  # segunda vez: no duplica
 
+    # Con un salto de línea al final (como lo deja un cuadro de texto) y en un arranque
+    # posterior, la clave queda sincronizada y sin los bordes.
+    from app.core.seguridad import verificar_y_actualizar
+
+    monkeypatch.setenv("DEMO_PASSWORD", "  OtraClaveDemo1\n")
+    assert demo.sembrar() == 0
+    with base_demo.connect() as c:
+        h = c.execute(
+            text("SELECT password_hash FROM usuarios WHERE email = 'demo@hideldev.example'")
+        ).scalar()
+    assert verificar_y_actualizar("OtraClaveDemo1", h)[0]
+    monkeypatch.setenv("DEMO_PASSWORD", "demo-clave-larga")
+
     # Se ensucia y se reinicia: vuelve al estado sembrado.
     with base_demo.begin() as c:
         c.execute(text("UPDATE productos SET stock_minimo = 999"))

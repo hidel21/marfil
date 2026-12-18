@@ -55,6 +55,10 @@ Es un administrador con `es_demo = true`: usa todo (escáner, ventas, reportes) 
 cambiar su contraseña, crear o desactivar usuarios y cambiar los datos de cobro. La
 regla vive en `app/api/deps.py` (`FueraDeDemo`) y se lee de la base en cada pedido.
 
+**Cambiar su clave:** editar `DEMO_PASSWORD` en Render (Environment) y guardar. En
+cada arranque la clave de la cuenta demo se sincroniza con esa variable, sin
+espacios ni saltos de línea en los bordes.
+
 **Volver a dejarla como nueva** (borra la base de la demo entera y la re-siembra).
 Render Free no tiene consola, así que se corre desde una máquina con el `DATABASE_URL`
 de Neon:
