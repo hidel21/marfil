@@ -20,7 +20,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 
-from app.api.deps import PuedeEscribir, SesionDb, SoloAdmin
+from app.api.deps import FueraDeDemo, PuedeEscribir, SesionDb, SoloAdmin
 from app.api.errors import Conflicto, ErrorNegocio, NoEncontrado
 from app.core.seguridad import (
     HASH_BLOQUEADO,
@@ -99,7 +99,13 @@ class UsuarioCreado(Esquema):
 
 
 @router.post("", response_model=UsuarioCreado, status_code=201)
-def crear(datos: UsuarioEntrada, db: SesionDb, actual: SoloAdmin, _: PuedeEscribir):
+def crear(
+    datos: UsuarioEntrada,
+    db: SesionDb,
+    actual: SoloAdmin,
+    _: PuedeEscribir,
+    __: FueraDeDemo,
+):
     """Crea el perfil y devuelve un codigo de activacion de un solo uso."""
     if datos.rol == RolUsuario.AFILIADO and datos.cliente_id is None:
         raise ErrorNegocio(
@@ -221,7 +227,9 @@ def activar(datos: ActivacionEntrada, db: SesionDb, _: PuedeEscribir):
 
 
 @router.post("/{usuario_id}/reactivar-codigo", response_model=UsuarioCreado)
-def reactivar_codigo(usuario_id: int, db: SesionDb, actual: SoloAdmin, _: PuedeEscribir):
+def reactivar_codigo(
+    usuario_id: int, db: SesionDb, actual: SoloAdmin, _: PuedeEscribir, __: FueraDeDemo
+):
     """Genera un codigo nuevo, por si el anterior vencio o se perdio."""
     del actual
     usuario = db.execute(
@@ -271,6 +279,7 @@ def cambiar_estado(
     db: SesionDb,
     actual: SoloAdmin,
     _: PuedeEscribir,
+    __: FueraDeDemo,
 ):
     """Activa o desactiva una cuenta. Desactivar cierra sus sesiones en el momento."""
     if usuario_id == actual.id and not datos.activo:

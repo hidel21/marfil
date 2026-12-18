@@ -125,16 +125,16 @@ function Clientes() {
       </div>
 
       {clientes.isError ? (
-        <ErrorCarga que="las clientas" onReintentar={() => clientes.refetch()} />
+        <ErrorCarga que="los clientes" onReintentar={() => clientes.refetch()} />
       ) : clientes.isLoading ? (
-        <Cargando que="Cargando clientas" />
+        <Cargando que="Cargando clientes" />
       ) : filas.length === 0 ? (
-        <Vacio titulo="No encontramos a esa clienta" />
+        <Vacio titulo="No encontramos a ese cliente" />
       ) : (
         <Tabla>
           <thead>
             <tr>
-              <Th>Clienta</Th>
+              <Th>Cliente</Th>
               <Th>Teléfono</Th>
               <Th className="text-right">Debe</Th>
               <Th className="text-right">Atraso</Th>
@@ -194,7 +194,7 @@ function FilaCliente({
       <Td>
         <div className="flex items-center gap-2">
           <span className="font-medium">{c.nombre}</span>
-          {c.es_socio && <Insignia tono="marca">socia</Insignia>}
+          {c.es_socio && <Insignia tono="marca">socio</Insignia>}
         </div>
         {c.alias && c.alias.length > 1 && (
           <span

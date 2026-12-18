@@ -38,14 +38,14 @@ export default function Login() {
       <div className="relative w-full max-w-md">
         <div className="mx-auto mb-5 overflow-hidden rounded-3xl bg-navegacion shadow-sm">
           <div className="flex justify-center px-6 py-8">
-            <Marca fondo="esmeralda" tamano="md" />
+            <Marca fondo="oscuro" tamano="md" />
           </div>
-          <div className="h-1.5 bg-vino" />
+          <div className="franja-marca h-1" />
         </div>
         <Tarjeta className="w-full p-6 sm:p-7">
         <div className="mb-6 flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-2xl bg-acento-suave text-marca"><LockKeyhole className="size-5" /></div>
-          <div><h1 className="marca-serif text-2xl">Bienvenida</h1><p className="text-sm text-texto-suave">Ingresa para gestionar la tienda.</p></div>
+          <div className="grid size-11 place-items-center rounded-2xl bg-marca-suave text-marca"><LockKeyhole className="size-5" /></div>
+          <div><h1 className="marca-titulo text-2xl">Te damos la bienvenida</h1><p className="text-sm text-texto-suave">Ingresa para gestionar tu inventario.</p></div>
         </div>
 
         <form onSubmit={onSubmit} className="space-y-4">
@@ -89,7 +89,7 @@ export default function Login() {
           </Link>
         </p>
         </Tarjeta>
-        <p className="mt-4 text-center text-xs text-texto-suave">Acceso privado · Zafiro Shop</p>
+        <p className="mt-4 text-center text-xs text-texto-suave">Acceso privado · Hideldev Stock</p>
       </div>
     </main>
   );

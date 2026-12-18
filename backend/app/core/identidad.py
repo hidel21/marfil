@@ -1,4 +1,4 @@
-"""Quién es la tienda: lo que la semilla crea y el arranque completa.
+"""Quién es el negocio: lo que la semilla crea y el arranque completa.
 
 Vive en un solo lugar porque lo usan dos momentos distintos que tienen que coincidir:
 la migración `0002` siembra la cuenta de la administradora con un correo provisional,
@@ -12,10 +12,11 @@ casilla de nadie, y aun así pasa la validación de correos de la API.
 
 from __future__ import annotations
 
-NOMBRE_NEGOCIO = "Zafiro Shop"
+NOMBRE_NEGOCIO = "Hideldev Stock"
 
-#: La dueña. Es la única socia, y su cuenta es la única que crea la semilla.
-SOCIA_FUNDADORA = "Ariana Valbuena"
+#: El titular del negocio. Es el único socio, y su cuenta es la única que crea la
+#: semilla. El nombre real lo pone `ADMIN_NOMBRE` en el primer arranque.
+SOCIA_FUNDADORA = "Administración"
 
 #: Correo con el que nace la cuenta, bloqueada, hasta el primer arranque.
-ADMIN_PROVISIONAL_EMAIL = "administradora@zafiro-shop.example"
+ADMIN_PROVISIONAL_EMAIL = "administracion@hideldev-stock.example"

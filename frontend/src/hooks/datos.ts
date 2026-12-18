@@ -150,11 +150,11 @@ export function useAltaRapida() {
     mutationFn: (datos: {
       nombre: string;
       costo_usd?: string;
-      /** La categoría de la prenda (vestidos, blusas...). */
+      /** La categoría del producto (bebidas, limpieza...). */
       linea?: string;
       /** {"talla": "M", "color": "Negro"}: cada combinación es su propia variante. */
       atributos?: Record<string, string>;
-      /** Unidades que ya hay: se guardan en la misma operación que la prenda. */
+      /** Unidades que ya hay: se guardan en la misma operación que el producto. */
       unidades?: number;
     }) =>
       api.post<{ producto_id: number; nombre: string; estado: string; ya_existia: boolean }>(
@@ -746,7 +746,7 @@ export function useGuardarAtributo() {
   });
 }
 
-/** Fijar cuántas unidades hay de una prenda. Queda como movimiento, con su motivo. */
+/** Fijar cuántas unidades hay de un producto. Queda como movimiento, con su motivo. */
 export function useAjustarStock() {
   const qc = useQueryClient();
   return useMutation({

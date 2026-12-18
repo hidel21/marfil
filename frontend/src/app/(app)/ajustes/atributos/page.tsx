@@ -8,10 +8,10 @@ import { type AtributoProducto, useAtributos, useGuardarAtributo } from "@/hooks
 import { FalloApi } from "@/lib/api";
 
 /**
- * Los atributos de las prendas: talla, color y los que la tienda necesite después.
+ * Los atributos de los productos: talla, color y los que el negocio necesite después.
  *
  * Son un catálogo y no columnas fijas para que agregar «Material» o «Largo» no requiera
- * tocar el sistema. Los valores son sugerencias: al crear una prenda se puede escribir
+ * tocar el sistema. Los valores son sugerencias: al crear un producto se puede escribir
  * otro, y el catálogo solo unifica la grafía («verde esmeralda» → «Verde esmeralda»).
  */
 
@@ -68,7 +68,7 @@ function FormularioNuevo({ alCerrar }: { alCerrar: () => void }) {
     try {
       await guardar.mutateAsync({ nombre: nombre.trim(), valores: aLista(valores) });
       toast.success(`Atributo ${nombre.trim()} creado`, {
-        description: "Ya aparece al crear una prenda.",
+        description: "Ya aparece al crear un producto.",
       });
       alCerrar();
     } catch (err) {
@@ -161,8 +161,8 @@ function FilaAtributo({ atributo }: { atributo: AtributoProducto }) {
             disabled={guardar.isPending}
             title={
               atributo.activo
-                ? "Deja de pedirse al crear prendas. Las que ya lo tienen lo conservan."
-                : "Vuelve a pedirse al crear prendas."
+                ? "Deja de pedirse al crear productos. Los que ya lo tienen lo conservan."
+                : "Vuelve a pedirse al crear productos."
             }
             onClick={() =>
               aplicar(

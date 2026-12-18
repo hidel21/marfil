@@ -3,28 +3,31 @@
 @tailwind utilities;
 
 :root {
-  /* Zafiro Shop · paleta oficial (Propuesta de identidad, noviembre 2026). */
-  --color-fondo: #f6f1ea; /* Marfil */
-  --color-superficie: #fffdf9;
-  --color-borde: #e4dacb;
-  --color-texto: #1c1b1f; /* Carbón */
-  --color-texto-suave: #6b655e;
+  /* Hideldev Stock · paleta corporativa. Sale de la marca Hideldev (tinta #14151b,
+     violeta #8b5cf6, turquesa #2dd4bf), bajada de saturación para uso diario:
+     el violeta queda para la acción principal y el turquesa solo como acento. */
+  --color-fondo: #f5f5f2; /* Gris cálido: descansa la vista sin parecer papel */
+  --color-superficie: #ffffff;
+  --color-borde: #e3e2dc;
+  --color-texto: #16171d; /* Tinta */
+  --color-texto-suave: #5c5f6e; /* 5,8:1 sobre fondo, 6,3:1 sobre blanco */
 
-  --color-marca: #0b5d4b; /* Verde esmeralda: botones e isotipo sobre claro */
-  --color-marca-suave: #e3eee9;
-  --color-acento: #b89b6a; /* Champán */
-  --color-acento-suave: #efe7dc; /* Lino */
-  --color-navegacion: #073d32; /* Esmeralda noche: fondos */
-  --color-vino: #6b1e2e; /* Vinotinto: el acento, nunca compite con el verde */
-  --color-vino-noche: #4a1420;
+  --color-marca: #5b4bb7; /* Violeta Hideldev sobrio: botones. Blanco encima: 6,7:1 */
+  --color-marca-suave: #eeecf8;
+  --color-acento: #0f766e; /* Turquesa oscurecido para usar sobre claro: 5,5:1 */
+  --color-acento-suave: #e6f4f2;
+  --color-acento-claro: #2dd4bf; /* El turquesa de la marca, solo sobre la barra oscura */
+  --color-navegacion: #16171d; /* Tinta Hideldev: barra lateral */
+  --color-vino: #5b4bb7; /* Antes vinotinto: ahora el mismo violeta, para detalles */
+  --color-vino-noche: #3f3486;
 
   /* El semáforo va aparte de la marca: un aviso no puede confundirse con un adorno. */
-  --color-critico: #b3261e;
-  --color-critico-suave: #fbeae8;
-  --color-ambar: #9a6b0f;
-  --color-ambar-suave: #fbf3e2;
-  --color-ok: #2b7a55;
-  --color-ok-suave: #e8f4ee;
+  --color-critico: #b42318;
+  --color-critico-suave: #fdecea;
+  --color-ambar: #93600a;
+  --color-ambar-suave: #fdf4e3;
+  --color-ok: #1f7a4d;
+  --color-ok-suave: #e7f5ee;
 }
 
 html {
@@ -38,9 +41,6 @@ body {
   color: var(--color-texto);
   font-family: var(--fuente-texto), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   min-width: 320px;
-  background-image:
-    radial-gradient(circle at 12% 0%, rgb(255 253 249 / 0.95), transparent 32rem),
-    linear-gradient(180deg, rgb(255 255 255 / 0.26), transparent 28rem);
 }
 
 ::selection {
@@ -49,7 +49,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-acento);
+  outline: 2px solid var(--color-marca);
   outline-offset: 2px;
 }
 
@@ -61,14 +61,26 @@ textarea {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Cormorant Garamond: títulos y logo. Jost queda para textos e interfaz. */
-.marca-serif {
-  font-family: var(--fuente-titulos), Georgia, "Times New Roman", serif;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+/* Títulos y cifras grandes: Geist en semibold, apretada. Una sola familia para todo
+   da el aire sobrio y corporativo; la jerarquía la marcan el peso y el tamaño. */
+.marca-titulo {
+  font-family: var(--fuente-texto), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
-/* Las etiquetas espaciadas de la marca: ENVÍOS · TALLAS · CONTACTO. */
+/* Códigos de barras, SKU y referencias: monoespaciada para leerlos sin confundir 0 y O. */
+.fuente-mono {
+  font-family: var(--fuente-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  letter-spacing: 0.02em;
+}
+
+/* La franja de marca: violeta a turquesa, fina. */
+.franja-marca {
+  background-image: linear-gradient(90deg, #8b5cf6, #2dd4bf);
+}
+
+/* Etiquetas espaciadas en mayúsculas (rótulos de grupo, «STOCK»). */
 .marca-espaciada {
   font-family: var(--fuente-texto), ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0.28em;
@@ -88,4 +100,34 @@ textarea {
 /* Los montos en tabular para que las columnas de dinero se alineen entre filas. */
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* El destello del recuadro del escáner cuando lee un código. */
+@keyframes lectura {
+  0% {
+    border-color: #2dd4bf;
+    box-shadow: 0 0 0 9999px rgba(10, 11, 16, 0.38), 0 0 0 6px rgba(45, 212, 191, 0.55);
+  }
+  100% {
+    border-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 0 9999px rgba(10, 11, 16, 0.38), 0 0 0 0 rgba(45, 212, 191, 0);
+  }
+}
+
+/* Impresión de etiquetas: solo la hoja, sin menú ni botones. */
+@media print {
+  .no-imprimir {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .hoja-etiquetas {
+    gap: 0 !important;
+  }
+  .etiqueta {
+    break-inside: avoid;
+    border: 1px dashed #c9c8c2 !important;
+    box-shadow: none !important;
+  }
 }

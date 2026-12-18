@@ -35,8 +35,8 @@ import type { ClienteEnCobranza, VentaEnCobranza } from "@/lib/tipos";
 /**
  * Por cobrar: quién te debe, desde cuándo y cómo recordarle.
  *
- * Va por CLIENTA y no por venta: el recordatorio se le manda a una persona, y mandarle
- * cuatro mensajes por sus cuatro compras es cómo se pierde una clienta.
+ * Va por CLIENTE y no por venta: el recordatorio se le manda a una persona, y mandarle
+ * cuatro mensajes por sus cuatro compras es cómo se pierde un cliente.
  *
  * En tarjetas y no en tabla: la tabla de nueve columnas obligaba a desplazarse de
  * lado en el teléfono, que es donde la dueña la mira.
@@ -95,12 +95,12 @@ export default function PorCobrar() {
           <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
             <Tarjeta>
               <p className="text-sm text-texto-suave">Te deben en total</p>
-              <p className="marca-serif mt-1 text-3xl"><Dinero valor={totalDeuda.toFixed(2)} /></p>
-              <p className="mt-1 text-sm text-texto-suave">{contar(todas.length, "clienta", "clientas")}</p>
+              <p className="marca-titulo mt-1 text-3xl"><Dinero valor={totalDeuda.toFixed(2)} /></p>
+              <p className="mt-1 text-sm text-texto-suave">{contar(todas.length, "cliente", "clientes")}</p>
             </Tarjeta>
             <Tarjeta>
               <p className="text-sm text-texto-suave">Con atraso</p>
-              <p className="marca-serif mt-1 text-3xl">{conAtraso.length}</p>
+              <p className="marca-titulo mt-1 text-3xl">{conAtraso.length}</p>
               <p className="mt-1 text-sm text-texto-suave">
                 <Dinero valor={conAtraso.reduce((a, c) => a + Number(c.deuda_usd), 0).toFixed(2)} />
               </p>
@@ -108,7 +108,7 @@ export default function PorCobrar() {
             {resumen.data?.metricas?.[0] && (
               <Tarjeta className="col-span-2 lg:col-span-1">
                 <p className="text-sm text-texto-suave">{resumen.data.metricas[0].etiqueta}</p>
-                <p className="marca-serif mt-1 text-3xl">
+                <p className="marca-titulo mt-1 text-3xl">
                   {resumen.data.metricas[0].es_monto ? <Dinero valor={resumen.data.metricas[0].valor} /> : resumen.data.metricas[0].valor}
                 </p>
               </Tarjeta>
@@ -119,7 +119,7 @@ export default function PorCobrar() {
             <div className="mb-5">
               <Aviso
                 tono="ambar"
-                titulo={`${contar(sinTelefono.length, "clienta", "clientas")} sin teléfono`}
+                titulo={`${contar(sinTelefono.length, "cliente", "clientes")} sin teléfono`}
                 accion={
                   <Link href="/clientes?sin_telefono=1&con_deuda=1">
                     <Boton variante="secundario">Agregar teléfonos</Boton>
@@ -137,9 +137,9 @@ export default function PorCobrar() {
               <Input
                 value={buscar}
                 onChange={(e) => setBuscar(e.target.value)}
-                placeholder="Buscar clienta por nombre"
+                placeholder="Buscar cliente por nombre"
                 className="pl-10"
-                aria-label="Buscar clienta"
+                aria-label="Buscar cliente"
               />
             </label>
             <Opciones<Filtro>
@@ -159,7 +159,7 @@ export default function PorCobrar() {
               <Link href={`/recordatorios/lote?clientes=${recordables.map((c) => c.cliente_id).join(",")}`}>
                 <Boton variante="secundario" className="w-full sm:w-auto">
                   <MessageSquare className="size-4" />
-                  Recordar a {contar(recordables.length, "clienta", "clientas")} de esta lista
+                  Recordar a {contar(recordables.length, "cliente", "clientes")} de esta lista
                 </Boton>
               </Link>
             )}
@@ -216,7 +216,7 @@ function TarjetaClienta({
           </p>
         </div>
         <div className="text-right">
-          <p className="marca-serif text-2xl"><Dinero valor={c.deuda_usd} /></p>
+          <p className="marca-titulo text-2xl"><Dinero valor={c.deuda_usd} /></p>
           <Insignia tono={TONO_SEMAFORO[c.semaforo]} titulo={EXPLICACION_SEMAFORO[c.semaforo]}>
             {ETIQUETA_SEMAFORO[c.semaforo]}
           </Insignia>
@@ -311,7 +311,7 @@ function AnularVenta({ ventaId, producto }: { ventaId: number; producto: string 
       toast.success("Venta anulada", {
         description:
           r.unidades_devueltas > 0
-            ? `${contar(r.unidades_devueltas, "prenda volvió", "prendas volvieron")} al inventario.`
+            ? `${contar(r.unidades_devueltas, "producto volvió", "productos volvieron")} al inventario.`
             : undefined,
       });
       setAbierto(false);
@@ -333,7 +333,7 @@ function AnularVenta({ ventaId, producto }: { ventaId: number; producto: string 
   return (
     <div className="w-full space-y-2 rounded-xl border border-critico/30 bg-critico-suave p-3 text-sm text-critico">
       <p className="font-medium">¿Anular la venta de {producto}?</p>
-      <p>Deja de contar como deuda y las prendas vuelven al inventario. Si ya tiene pagos, primero hay que anularlos.</p>
+      <p>Deja de contar como deuda y los productos vuelven al inventario. Si ya tiene pagos, primero hay que anularlos.</p>
       <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="¿Por qué la anulas? Ej. la devolvió" autoFocus />
       <div className="flex flex-wrap gap-2">
         <Boton variante="peligro" onClick={confirmar} disabled={motivo.trim().length < 5 || anular.isPending}>
@@ -408,11 +408,11 @@ function PagosDeCompra({ ventaId }: { ventaId: number }) {
                   valor={porque}
                   onCambiar={setPorque}
                   opciones={[
-                    { valor: "error", etiqueta: "Lo cargué mal", detalle: "Monto o clienta equivocados" },
+                    { valor: "error", etiqueta: "Lo cargué mal", detalle: "Monto o cliente equivocados" },
                     { valor: "devolucion", etiqueta: "Le devolví la plata hoy", detalle: "Una devolución real" },
                   ]}
                 />
-                <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Cuéntalo en pocas palabras. Ej. era de otra clienta" />
+                <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Cuéntalo en pocas palabras. Ej. era de otro cliente" />
                 <div className="flex flex-wrap gap-2">
                   <Boton
                     variante="peligro"

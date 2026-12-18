@@ -11,7 +11,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Request, Response
 
-from app.api.deps import SesionDb, Usuario
+from app.api.deps import FueraDeDemo, SesionDb, Usuario
 from app.config import obtener_settings
 from app.core.red import ip_valida
 from app.schemas.auth import (
@@ -107,10 +107,11 @@ def yo(actual: Usuario):
         cliente_id=actual.cliente_id,
         debe_cambiar_password=actual.debe_cambiar_password,
         ve_costos=actual.ve_costos,
+        es_demo=actual.es_demo,
     )
 
 
 @router.post("/cambiar-password", status_code=204)
-def cambiar_password(datos: CambiarPasswordEntrada, actual: Usuario, db: SesionDb):
+def cambiar_password(datos: CambiarPasswordEntrada, actual: FueraDeDemo, db: SesionDb):
     svc.cambiar_password(db, actual.id, datos.password_actual, datos.password_nueva)
     db.commit()

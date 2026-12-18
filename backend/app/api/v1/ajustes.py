@@ -11,7 +11,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import text
 
-from app.api.deps import PuedeEscribir, SesionDb, SoloAdmin, Usuario
+from app.api.deps import FueraDeDemo, PuedeEscribir, SesionDb, SoloAdmin, Usuario
 from app.models.parametro import CLAVE_DATOS_PAGO
 from app.services.parametros import parametros_vigentes
 from app.services.plantillas import leer_datos_pago
@@ -96,7 +96,13 @@ def obtener_datos_pago(db: SesionDb, actual: Usuario):
 
 
 @router.put("/pagos")
-def guardar_datos_pago(datos: DatosPagoEntrada, db: SesionDb, actual: SoloAdmin, _: PuedeEscribir):
+def guardar_datos_pago(
+    datos: DatosPagoEntrada,
+    db: SesionDb,
+    actual: SoloAdmin,
+    _: PuedeEscribir,
+    __: FueraDeDemo,
+):
     """Guardarlos acá es lo que desbloquea la cobranza por WhatsApp."""
     valor = {
         "titular": datos.titular.strip(),
@@ -148,7 +154,13 @@ class ParametroEntrada(BaseModel):
 
 
 @router.post("/politica", status_code=201)
-def cambiar_parametro(datos: ParametroEntrada, db: SesionDb, actual: SoloAdmin, _: PuedeEscribir):
+def cambiar_parametro(
+    datos: ParametroEntrada,
+    db: SesionDb,
+    actual: SoloAdmin,
+    _: PuedeEscribir,
+    __: FueraDeDemo,
+):
     """Cierra la vigencia anterior y abre una nueva. El historial queda entero.
 
     Por eso cambiar la ganancia deja de ser irreversible: el margen de una venta de
@@ -204,7 +216,9 @@ class TasaEntrada(BaseModel):
 
 
 @router.post("/tasas", status_code=201)
-def guardar_tasa(datos: TasaEntrada, db: SesionDb, actual: SoloAdmin, _: PuedeEscribir):
+def guardar_tasa(
+    datos: TasaEntrada, db: SesionDb, actual: SoloAdmin, _: PuedeEscribir, __: FueraDeDemo
+):
     """Guarda o corrige el snapshot; los pagos históricos siguen siendo inmutables."""
     fila = db.execute(
         text(

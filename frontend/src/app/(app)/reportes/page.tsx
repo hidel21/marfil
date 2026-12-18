@@ -29,11 +29,11 @@ type Pago = {
 
 const EXPORTACIONES = [
   ["ventas", "Ventas", "Todas las ventas y lo que falta cobrar"],
-  ["pagos", "Pagos", "Todos los pagos de tus clientas"],
-  ["productos", "Prendas", "Inventario y precios"],
-  ["clientes", "Clientas", "Tus clientas y sus datos"],
+  ["pagos", "Pagos", "Todos los pagos de tus clientes"],
+  ["productos", "Productos", "Inventario y precios"],
+  ["clientes", "Clientes", "Tus clientes y sus datos"],
   ["compras", "Compras", "Lo que compraste y lo que debes a proveedores"],
-  ["gastos", "Gastos", "Lo que gastaste en la tienda"],
+  ["gastos", "Gastos", "Lo que gastaste en el negocio"],
 ] as const;
 
 /**
@@ -89,7 +89,7 @@ export default function Reportes() {
 
   return (
     <>
-      <Titulo detalle="Los archivos se abren en Excel. Cada pago tiene su recibo para enviarle a la clienta.">
+      <Titulo detalle="Los archivos se abren en Excel. Cada pago tiene su recibo para enviarle al cliente.">
         Descargar reportes
       </Titulo>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -110,7 +110,7 @@ export default function Reportes() {
         ))}
       </div>
 
-      <h2 className="marca-serif mb-3 mt-8 text-2xl">Últimos pagos</h2>
+      <h2 className="marca-titulo mb-3 mt-8 text-2xl">Últimos pagos</h2>
       {pagos.isError ? (
         <ErrorCarga que="los pagos" onReintentar={() => pagos.refetch()} />
       ) : pagos.isLoading ? (
@@ -164,11 +164,11 @@ export default function Reportes() {
                       valor={porque}
                       onCambiar={setPorque}
                       opciones={[
-                        { valor: "error", etiqueta: "Lo cargué mal", detalle: "Monto o clienta equivocados" },
+                        { valor: "error", etiqueta: "Lo cargué mal", detalle: "Monto o cliente equivocados" },
                         { valor: "devolucion", etiqueta: "Le devolví la plata hoy", detalle: "Una devolución real" },
                       ]}
                     />
-                    <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Cuéntalo en pocas palabras. Ej. era de otra clienta" />
+                    <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Cuéntalo en pocas palabras. Ej. era de otro cliente" />
                     <div className="flex flex-wrap gap-2">
                       <Boton variante="peligro" disabled={!porque || motivo.trim().length < 5 || revertir.isPending} onClick={() => anular(p.id)}>
                         Sí, anular el pago

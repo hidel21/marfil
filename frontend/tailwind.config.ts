@@ -25,6 +25,7 @@ const config: Config = {
         "texto-suave": "var(--color-texto-suave)",
         marca: "var(--color-marca)",
         "marca-suave": "var(--color-marca-suave)",
+        "acento-claro": "var(--color-acento-claro)",
         acento: "var(--color-acento)",
         "acento-suave": "var(--color-acento-suave)",
         navegacion: "var(--color-navegacion)",

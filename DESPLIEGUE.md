@@ -1,117 +1,94 @@
-# Despliegue de Zafiro Shop
-
-Zafiro Shop corre igual que Marfil, pero **con su propia base y su propio servicio**:
+# Despliegue de Hideldev Stock (demo)
 
 ```text
-Navegador ──HTTPS──> Render «zafiro-shop» (Next estático + FastAPI) ──TLS──> Neon «zafiro-shop»
+Navegador ──HTTPS──> Render «hideldev-stock-demo» (Next estático + FastAPI) ──TLS──> Neon «hideldev-stock-demo»
 ```
 
-Se despliega desde la rama `zafiro`. Al arrancar, el contenedor:
+Se despliega desde la rama `hideldev-stock`. Al arrancar, el contenedor:
 
-1. aplica todas las migraciones (`alembic upgrade head`), que en una base vacía crean
-   todas las tablas, la socia Ariana Valbuena, los atributos Talla y Color y la
-   configuración inicial;
-2. activa una sola vez la cuenta de la administradora con `ADMIN_EMAIL`,
-   `ADMIN_NOMBRE` y `ADMIN_INITIAL_PASSWORD` (`python -m app.cli inicializar-admin`).
-   En los reinicios siguientes no toca nada;
-3. levanta la app.
+1. aplica las migraciones (`alembic upgrade head`): en una base vacía crea todas las
+   tablas, la cuenta de administración bloqueada y la configuración inicial;
+2. activa una sola vez la cuenta de administración con `ADMIN_EMAIL`, `ADMIN_NOMBRE`
+   y `ADMIN_INITIAL_PASSWORD` (`python -m app.cli inicializar-admin`);
+3. con `DEMO=true`, siembra una sola vez el negocio ficticio «Comercial Demo» (24
+   productos con sus códigos, 4 clientes) y la cuenta demo `DEMO_EMAIL` /
+   `DEMO_PASSWORD` (`python -m app.cli sembrar-demo`). Se niega si la base ya tiene
+   productos o ventas;
+4. levanta la app.
 
-No hay que correr nada a mano: las tablas «se suben solas» en el primer despliegue.
+> **Lo más importante:** el `DATABASE_URL` tiene que ser el del proyecto de Neon **de
+> la demo**. Nunca el de Marfil ni el de Zafiro.
 
-> **Lo más importante de toda esta guía:** el `DATABASE_URL` de Zafiro tiene que ser el
-> del proyecto de Neon **de Zafiro**. Si se pega el de Marfil, el primer arranque
-> migraría y sembraría la base de la otra empresa.
+## 1. Base en Neon
 
-## 1. Crear la base en Neon
+1. [Neon](https://console.neon.tech/) → **New project** (proyecto nuevo, no una rama de
+   otro). Nombre: `hideldev-stock-demo`. Región: EE. UU. Este.
+2. **Connect** → conexión **directa** (no *pooled*), con `sslmode=require`. Copiar la
+   cadena.
 
-1. En [Neon](https://console.neon.tech/), **New project** (no una rama ni una base dentro
-   del proyecto de Marfil). Nombre: `zafiro-shop`.
-2. Región: la de EE. UU. Este más cercana a `virginia` de Render.
-3. En **Connect**, elige la conexión **directa** (no la *pooled*) y copia la cadena con
-   `sslmode=require`. El backend convierte solo `postgresql://` a
-   `postgresql+psycopg://`.
-4. No crees tablas a mano. La base tiene que estar vacía.
+## 2. Servicio en Render
 
-## 2. Crear el servicio en Render
-
-Opción recomendada, con el blueprint del repositorio:
-
-1. En [Render](https://dashboard.render.com/), **New → Blueprint**.
-2. Elige el repositorio y la rama **`zafiro`**. Render lee `render.yaml` y propone el
-   servicio `zafiro-shop`.
-3. Completa las variables que el blueprint deja en blanco:
+1. [Render](https://dashboard.render.com/) → **New → Blueprint** → repositorio
+   `marfil`, rama **`hideldev-stock`**. Render lee `render.yaml`.
+2. Completar a mano (nunca van en el repositorio, que es público):
 
 | Variable | Valor |
 |---|---|
 | `DATABASE_URL` | La cadena de Neon del paso 1 |
-| `ADMIN_EMAIL` | El correo real de Ariana |
-| `ADMIN_INITIAL_PASSWORD` | Una clave inicial larga (mínimo 8 caracteres). Ariana la cambia al entrar |
+| `ADMIN_EMAIL` | Tu correo (la cuenta de administración real) |
+| `ADMIN_INITIAL_PASSWORD` | Clave inicial larga; el sistema pide cambiarla al entrar |
+| `DEMO_PASSWORD` | La clave de la cuenta demo, la que se comparte con los interesados |
 
-`ADMIN_NOMBRE`, `JWT_SECRET`, `JOB_SECRET` y el resto ya vienen en el blueprint.
+3. **Apply**. Si la URL no es `https://hideldev-stock-demo.onrender.com`, corregir
+   `CORS_ORIGENES` con la real y volver a desplegar.
 
-4. **Apply**. El primer build tarda unos minutos (compila el frontend y descarga las
-   fuentes Cormorant Garamond y Jost).
-5. Si Render le asigna una URL distinta de `https://zafiro-shop.onrender.com`, corrige
-   `CORS_ORIGENES` en el panel con la URL real y vuelve a desplegar.
+## 3. Comprobar
 
-## 3. Comprobar que quedó bien
+- `https://<url>/api/salud` → `"ok": true` y `"revision_db": "0018"`.
+- En el log: `Administración activada: …` y `Demo sembrada: 24 productos…`.
+- Entrar con la cuenta demo, ir a **Escanear** desde el teléfono y escanear un código
+  de **Etiquetas** abierto en la computadora.
 
-- `https://<tu-url>/api/salud` responde `"ok": true` y `"revision_db": "0017"`.
-- En el log del primer arranque aparece `Administradora activada: <correo>`. En los
-  siguientes, `Administradora ya inicializada.`
-- Ariana entra en `/login` con su correo y la clave inicial.
+## La cuenta demo
 
-## 4. Primeros pasos de Ariana
+Es un administrador con `es_demo = true`: usa todo (escáner, ventas, reportes) salvo
+cambiar su contraseña, crear o desactivar usuarios y cambiar los datos de cobro. La
+regla vive en `app/api/deps.py` (`FueraDeDemo`) y se lee de la base en cada pedido.
 
-1. **Ajustes → Mi contraseña**: cambiar la clave inicial.
-2. **Ajustes → Datos de pago**: banco, documento y teléfono. Sin esto no salen los
-   recordatorios de cobro.
-3. **Ajustes → Política de precios**: la semilla trae los márgenes de Marfil (+70 % en
-   divisa, +120 % a tasa BCV). Hay que poner los de la tienda.
-4. **Ajustes → Atributos de producto**: revisar tallas y colores, y agregar los que
-   falten.
-5. **Socios → capital**: cargar el capital invertido, si se quiere ver el reparto por
-   capital (con una sola socia le corresponde el 100 % de todos modos).
+**Volver a dejarla como nueva** (borra la base de la demo entera y la re-siembra).
+Render Free no tiene consola, así que se corre desde una máquina con el `DATABASE_URL`
+de Neon:
 
-## Lo que esta rama NO trae (a propósito)
+```bash
+cd backend
+DEMO=true DATABASE_URL="<cadena de Neon de la demo>" \
+ADMIN_EMAIL=... ADMIN_INITIAL_PASSWORD=... DEMO_EMAIL=demo@hideldev.example DEMO_PASSWORD=... \
+python -m app.cli reiniciar-demo
+```
 
-- **El importador del Excel de Marfil.** Ni la API, ni la pantalla, ni el workflow: ese
-  libro es de otra empresa.
-- **Los workflows de respaldo y operación diaria** (`backup.yml`, `cron.yml`). Usaban los
-  secretos de Marfil, y GitHub solo ejecuta los programados desde la rama por defecto,
-  así que en `zafiro` no correrían igual. Las tasas no los necesitan: la app las trae
-  sola cuando hacen falta.
+Solo funciona si la base tiene la marca `configuracion.modo_demo`, que pone
+`sembrar-demo`: una base real nunca la tiene, así que no se puede borrar por error.
 
-## Respaldos
+## Hacia un SaaS con cobro mensual
 
-Hoy Zafiro no tiene respaldo automático. Hasta resolverlo:
+Recomendación (revisada con Astra): **una base por cliente**, no una base compartida.
+El sistema tiene triggers, vistas y auditoría que hoy suponen una sola empresa por
+base; pasar a `tenant_id` + RLS obligaría a reescribir claves, vistas y auditoría.
+Lo que ya queda preparado en esta rama:
 
-- Neon guarda un historial corto para restaurar en el plan gratuito; revísalo en el
-  panel del proyecto.
-- Para tener respaldos programados como Marfil hay que, o pasar Zafiro a un
-  repositorio propio (donde su `backup.yml` corra desde su rama por defecto, con sus
-  propios secretos), o agregar ese workflow en `main` apuntando a secretos
-  `ZAFIRO_*` separados. En los dos casos, la cuenta de GitHub tiene que tener la
-  facturación al día: hoy está bloqueada y no corre ningún workflow.
+- `configuracion.empresa_uuid`: identificador estable de cada instalación;
+- la marca y el nombre del negocio son configuración, no código;
+- semilla de identidad genérica y siembra de demo separada;
+- servicios de inventario transaccionales y reutilizables (`app/services/inventario.py`).
 
-## Rama o repositorio propio
-
-Empezar en la rama `zafiro` es suficiente para desplegar. Si Zafiro va a vivir
-independiente (otra dueña, otros accesos), conviene moverlo a un repositorio propio:
-
-- el historial de esta rama incluye el de Marfil, con sus datos y su código;
-- los secretos, los permisos y los workflows programados quedan separados de verdad;
-- la revisión `0002` es distinta en cada rama: **nunca hay que mezclar `zafiro` con
-  `main` ni intercambiar bases entre ellas.**
+Lo que falta para cobrar: un **registro central** (otra app, otra base) con empresas,
+planes y suscripciones, que dé de alta una base de Neon por cliente, corra las
+migraciones y los respaldos, y habilite o suspenda el acceso según el pago. Ese
+registro no debe mezclarse con las cuentas por cobrar de cada negocio.
 
 ## Verificación local
 
 ```bash
-cd backend
-ruff check .
-pytest -q
-
-cd ../frontend
-npm ci
-npm run check
+cd backend && ruff check . && pytest -q
+cd ../frontend && npm ci && npm run check
 ```

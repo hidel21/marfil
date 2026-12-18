@@ -36,7 +36,7 @@ export default function Gastos() {
   return (
     <>
       <Titulo
-        detalle="Lo que cuesta mantener la tienda: publicidad, envíos, empaques…"
+        detalle="Lo que cuesta mantener el negocio: publicidad, envíos, empaques…"
         accion={
           <Boton onClick={() => setFormulario(!formulario)}>
             <Plus className="size-4" />
@@ -59,7 +59,7 @@ export default function Gastos() {
           </Campo>
           <div className="ml-auto">
             <p className="text-sm text-texto-suave">Gastaste en esas fechas</p>
-            <p className="marca-serif text-3xl"><Dinero valor={consulta.data?.total_usd ?? "0"} cero="$0.00" /></p>
+            <p className="marca-titulo text-3xl"><Dinero valor={consulta.data?.total_usd ?? "0"} cero="$0.00" /></p>
           </div>
         </div>
       </Tarjeta>
@@ -145,7 +145,7 @@ function NuevoGasto({ alCerrar }: { alCerrar: () => void }) {
   return (
     <Tarjeta className="mb-5">
       <form onSubmit={guardar} className="space-y-4">
-        <p className="marca-serif text-xl">Anotar un gasto</p>
+        <p className="marca-titulo text-xl">Anotar un gasto</p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="sm:col-span-2">
             <Campo etiqueta="¿En qué gastaste?" requerido>

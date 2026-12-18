@@ -34,7 +34,7 @@ type ProductoFila = {
   sin_base_de_precio: boolean;
 };
 
-/** Lo que devuelve el servidor por defecto: si se llega, hay más prendas que buscar. */
+/** Lo que devuelve el servidor por defecto: si se llega, hay más productos que buscar. */
 const LIMITE = 100;
 
 export default function PaginaProductos() {
@@ -46,10 +46,10 @@ export default function PaginaProductos() {
 }
 
 /**
- * Prendas: el catálogo de la tienda.
+ * Productos: el catálogo del negocio.
  *
  * En tarjetas y no en tabla: la tabla de siete columnas se desplazaba de lado en el
- * teléfono. Cada prenda dice lo que importa para vender: cuántas hay y a cuánto se
+ * teléfono. Cada producto dice lo que importa para vender: cuántas hay y a cuánto se
  * vende en bolívares y en dólares.
  */
 function Productos() {
@@ -80,22 +80,22 @@ function Productos() {
   return (
     <>
       <Titulo
-        detalle="El precio se calcula solo desde lo que te costó cada prenda."
+        detalle="El precio se calcula solo desde lo que te costó cada producto."
         accion={
           esAdmin ? (
             <div className="flex flex-wrap gap-2">
               <Link href="/productos/revision" className="inline-flex min-h-11 items-center rounded-xl border border-borde px-4 text-sm font-semibold">
-                Prendas sin costo
+                Productos sin costo
               </Link>
               <Boton onClick={() => setCreando((v) => !v)}>
                 <Plus className="size-4" />
-                Nueva prenda
+                Nuevo producto
               </Boton>
             </div>
           ) : undefined
         }
       >
-        Prendas
+        Productos
       </Titulo>
 
       {creando && <FormularioProducto onCerrar={() => setCreando(false)} />}
@@ -103,7 +103,7 @@ function Productos() {
       <div className="mb-4 space-y-3">
         <label className="relative block">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-texto-suave" />
-          <Input placeholder="Buscar prenda por nombre" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" aria-label="Buscar prenda" />
+          <Input placeholder="Buscar producto por nombre" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" aria-label="Buscar producto" />
         </label>
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <label className="flex min-h-11 items-center gap-2">
@@ -112,20 +112,20 @@ function Productos() {
           </label>
           <label className="flex min-h-11 items-center gap-2">
             <input type="checkbox" className="size-4" checked={verOcultas} onChange={(e) => setVerOcultas(e.target.checked)} />
-            Mostrar también las ocultas
+            Mostrar también los ocultos
           </label>
         </div>
       </div>
 
       {productos.isError ? (
-        <ErrorCarga que="las prendas" onReintentar={() => productos.refetch()} />
+        <ErrorCarga que="los productos" onReintentar={() => productos.refetch()} />
       ) : productos.isLoading ? (
-        <Cargando que="Cargando prendas" />
+        <Cargando que="Cargando productos" />
       ) : filas.length === 0 ? (
         hayFiltro ? (
-          <Vacio titulo="No encontramos esa prenda" detalle="Revisa cómo la escribiste o quita los filtros." />
+          <Vacio titulo="No encontramos ese producto" detalle="Revisa cómo lo escribiste o quita los filtros." />
         ) : (
-          <Vacio titulo="Todavía no tienes prendas" detalle="Toca «Nueva prenda» para cargar la primera." />
+          <Vacio titulo="Todavía no tienes productos" detalle="Toca «Nuevo producto» para cargar el primero." />
         )
       ) : (
         <>
@@ -137,7 +137,7 @@ function Productos() {
           <p className="mt-3 text-sm text-texto-suave">
             {filas.length >= LIMITE
               ? `Se muestran las primeras ${LIMITE}. Busca por nombre para encontrar las demás.`
-              : `${filas.length} ${filas.length === 1 ? "prenda" : "prendas"}.`}
+              : `${filas.length} ${filas.length === 1 ? "producto" : "productos"}.`}
           </p>
         </>
       )}
@@ -158,7 +158,7 @@ function TarjetaPrenda({ prenda: p, esAdmin, veCostos }: { prenda: ProductoFila;
         {p.sin_base_de_precio ? (
           <Insignia tono="ambar" titulo="Sin costo no se puede calcular el precio.">falta el costo</Insignia>
         ) : oculta ? (
-          <Insignia tono="neutro">oculta</Insignia>
+          <Insignia tono="neutro">oculto</Insignia>
         ) : p.stock <= 0 ? (
           <Insignia tono="ambar">sin unidades</Insignia>
         ) : null}
@@ -231,7 +231,7 @@ function CambiarUnidades({ id, actual, alCerrar }: { id: number; actual: number;
 /**
  * Ocultar del catálogo y volver a mostrar.
  *
- * No hay borrado: las ventas pasadas apuntan a la prenda. Oculta deja de ofrecerse al
+ * No hay borrado: las ventas pasadas apuntan al producto. Oculta deja de ofrecerse al
  * vender, y como es un solo toque, el aviso trae «Deshacer».
  */
 function BotonOcultar({ id, nombre, estado }: { id: number; nombre: string; estado: string }) {
@@ -252,7 +252,7 @@ function BotonOcultar({ id, nombre, estado }: { id: number; nombre: string; esta
       }
     } catch (err) {
       const fallo = err instanceof FalloApi ? err : null;
-      toast.error(fallo?.mensaje ?? "No pudimos cambiarla", { description: fallo?.sugerencia });
+      toast.error(fallo?.mensaje ?? "No pudimos cambiarlo", { description: fallo?.sugerencia });
     }
   }
 
@@ -264,11 +264,11 @@ function BotonOcultar({ id, nombre, estado }: { id: number; nombre: string; esta
 }
 
 /**
- * Alta de una prenda.
+ * Alta de un producto.
  *
  * Cada combinación de talla y color es una variante con sus propias unidades. El costo
- * es opcional: sin costo la prenda queda guardada pero sin precio, y aparece en
- * «Prendas sin costo» hasta que se cargue.
+ * es opcional: sin costo el producto queda guardado pero sin precio, y aparece en
+ * «Productos sin costo» hasta que se cargue.
  */
 function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
   const alta = useAltaRapida();
@@ -298,14 +298,14 @@ function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
       });
       const cant = Number(unidades);
       if (r.ya_existia) {
-        toast.info(`${r.nombre} ya estaba cargada`, {
+        toast.info(`${r.nombre} ya estaba cargado`, {
           description:
             cant > 0
-              ? "No se creó una repetida ni se cambiaron sus unidades: usa «Cambiar unidades» en esa prenda."
-              : "No se creó una repetida.",
+              ? "No se creó uno repetido ni se cambiaron sus unidades: usa «Cambiar unidades» en ese producto."
+              : "No se creó uno repetido.",
         });
       } else {
-        toast.success(`${r.nombre} guardada`, {
+        toast.success(`${r.nombre} guardado`, {
           description:
             cant > 0
               ? `Con ${cant} ${cant === 1 ? "unidad" : "unidades"}.${r.estado === "activo" ? "" : " Falta indicar cuánto te costó."}`
@@ -322,7 +322,7 @@ function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
       }
     } catch (err) {
       const fallo = err instanceof FalloApi ? err : null;
-      toast.error(fallo?.mensaje ?? "No pudimos guardar la prenda", { description: fallo?.sugerencia, duration: 12_000 });
+      toast.error(fallo?.mensaje ?? "No pudimos guardar el producto", { description: fallo?.sugerencia, duration: 12_000 });
     }
   }
 
@@ -339,7 +339,7 @@ function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
       >
         <div className="flex items-center justify-between">
           <div>
-            <p className="marca-serif text-xl">Nueva prenda</p>
+            <p className="marca-titulo text-xl">Nuevo producto</p>
             <p className="text-sm text-texto-suave">Llevaremos por separado las unidades de cada talla y color.</p>
           </div>
           <button type="button" onClick={onCerrar} aria-label="Cerrar" className="grid size-11 place-items-center rounded-xl text-texto-suave hover:bg-fondo">
@@ -348,12 +348,12 @@ function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
-            <Campo etiqueta="¿Qué prenda es?" requerido>
-              <Input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej. Vestido Lino" minLength={2} maxLength={160} required autoFocus />
+            <Campo etiqueta="¿Qué producto es?" requerido>
+              <Input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej. Café molido 500 g" minLength={2} maxLength={160} required autoFocus />
             </Campo>
           </div>
           <Campo etiqueta="Categoría" ayuda="Opcional.">
-            <Input value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Ej. Vestidos" maxLength={80} />
+            <Input value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Ej. Bebidas" maxLength={80} />
           </Campo>
           <Campo etiqueta="¿Cuánto te costó? ($)" ayuda="Opcional. Con esto se calcula el precio.">
             <Input type="number" inputMode="decimal" min="0" step="0.01" value={costo} onChange={(e) => setCosto(e.target.value)} placeholder="0.00" />
@@ -378,7 +378,7 @@ function FormularioProducto({ onCerrar }: { onCerrar: () => void }) {
               </Campo>
             ))
           )}
-          <Campo etiqueta="¿Cuántas tienes ahora?" ayuda="Opcional. Puedes cargarlas después.">
+          <Campo etiqueta="¿Cuántas unidades tienes?" ayuda="Opcional. Puedes cargarlas después.">
             <Input type="number" inputMode="numeric" min="0" value={unidades} onChange={(e) => setUnidades(e.target.value)} placeholder="0" />
           </Campo>
         </div>

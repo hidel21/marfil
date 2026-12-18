@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, CircleDollarSign, HandCoins, PackageSearch, ShoppingBag, ShoppingCart, UsersRound } from "lucide-react";
+import { ArrowRight, Check, CircleDollarSign, HandCoins, PackageSearch, ScanLine, ShoppingBag, ShoppingCart, UsersRound } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Dinero } from "@/components/dinero";
 import { Boton, Cargando, ErrorCarga, Insignia, Tarjeta, Titulo, Vacio } from "@/components/ui";
@@ -29,13 +29,19 @@ export default function Inicio() {
 
   return (
     <>
-      <Titulo detalle="Esto es lo que está pasando en tu tienda.">
+      <Titulo detalle="Esto es lo que está pasando en tu negocio.">
         Hola{yo?.nombre ? `, ${yo.nombre.split(" ")[0]}` : ""}
       </Titulo>
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2">
-        <Link href="/ventas/nueva">
+      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        <Link href="/inventario/escanear">
           <Boton className="min-h-16 w-full text-base">
+            <ScanLine className="size-5" />
+            Escanear productos
+          </Boton>
+        </Link>
+        <Link href="/ventas/nueva">
+          <Boton variante="secundario" className="min-h-16 w-full text-base">
             <ShoppingCart className="size-5" />
             Nueva venta
           </Boton>
@@ -83,7 +89,7 @@ function Resumen({
         <Kpi
           etiqueta="Te deben"
           valor={<Dinero valor={m.por_cobrar_usd} cero="$0.00" />}
-          detalle={m.clientes_deudores === 1 ? "1 clienta" : `${m.clientes_deudores} clientas`}
+          detalle={m.clientes_deudores === 1 ? "1 cliente" : `${m.clientes_deudores} clientes`}
           icono={<UsersRound />}
           href="/cobranza"
         />
@@ -106,14 +112,14 @@ function Resumen({
           {m.productos_sin_costo > 0 && (
             <Accion
               href="/productos/revision"
-              titulo={m.productos_sin_costo === 1 ? "1 prenda sin costo" : `${m.productos_sin_costo} prendas sin costo`}
+              titulo={m.productos_sin_costo === 1 ? "1 producto sin costo" : `${m.productos_sin_costo} productos sin costo`}
               texto="Sin el costo no se puede calcular su precio."
             />
           )}
           {m.stock_bajo > 0 && (
             <Accion
               href="/productos"
-              titulo={m.stock_bajo === 1 ? "1 prenda por agotarse" : `${m.stock_bajo} prendas por agotarse`}
+              titulo={m.stock_bajo === 1 ? "1 producto por agotarse" : `${m.stock_bajo} productos por agotarse`}
               texto="Revisa qué conviene volver a comprar."
             />
           )}
@@ -163,7 +169,7 @@ function Resumen({
               ))}
             </ol>
           ) : (
-            <Vacio titulo="Todavía no hay ventas" detalle="Cuando vendas, aquí verás tus prendas estrella." />
+            <Vacio titulo="Todavía no hay ventas" detalle="Cuando vendas, aquí verás tus productos estrella." />
           )}
         </Tarjeta>
       </div>
@@ -198,7 +204,7 @@ function Resumen({
 /**
  * Los primeros pasos, hasta que estén hechos.
  *
- * Cada paso se marca solo cuando se cumple (hay datos de pago, hay prendas, hay dinero
+ * Cada paso se marca solo cuando se cumple (hay datos de pago, hay productos, hay dinero
  * inicial en caja); el de los precios no se puede deducir, así que se marca al pasar
  * por esa pantalla o con «Ya los revisé». Desaparece cuando todo está hecho, o si la
  * dueña lo cierra.
@@ -224,13 +230,13 @@ function PrimerosPasos() {
     {
       hecho: precios,
       titulo: "Revisa tus precios",
-      texto: "Cuánto le ganas a cada prenda cuando te pagan en bolívares y en dólares.",
+      texto: "Cuánto le ganas a cada producto cuando te pagan en bolívares y en dólares.",
       href: "/ajustes/politica",
       marcar: marcarPrecios,
     },
     {
       hecho: (prendas.data?.length ?? 0) > 0,
-      titulo: "Agrega tus primeras prendas",
+      titulo: "Agrega tus primeros productos",
       texto: "Con su talla, color, costo y cuántas tienes.",
       href: "/productos",
     },
@@ -248,7 +254,7 @@ function PrimerosPasos() {
     <Tarjeta className="mb-5 border-marca/30">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="marca-serif text-xl">Deja tu tienda lista</p>
+          <p className="marca-titulo text-xl">Deja tu negocio listo</p>
           <p className="text-sm text-texto-suave">{listos} de {pasos.length} pasos hechos</p>
         </div>
         <button
@@ -295,7 +301,7 @@ function Kpi({ etiqueta, valor, detalle, icono, href }: { etiqueta: string; valo
       <div className="relative flex items-start justify-between">
         <div>
           <p className="text-sm font-medium text-texto-suave">{etiqueta}</p>
-          <div className="marca-serif mt-2 text-3xl">{valor}</div>
+          <div className="marca-titulo mt-2 text-3xl">{valor}</div>
           {detalle && <p className="mt-1 text-sm text-texto-suave">{detalle}</p>}
         </div>
         <span className="grid size-10 place-items-center rounded-xl bg-navegacion text-[#f6f1ea] [&>svg]:size-5">{icono}</span>

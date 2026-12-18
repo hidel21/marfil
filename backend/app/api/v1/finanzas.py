@@ -9,7 +9,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from app.api.deps import PuedeEscribir, SesionDb, SoloAdmin
+from app.api.deps import FueraDeDemo, PuedeEscribir, SesionDb, SoloAdmin
 from app.api.errors import NoEncontrado
 
 router = APIRouter(prefix="/finanzas", tags=["finanzas"])
@@ -132,7 +132,12 @@ class CapitalEntrada(BaseModel):
 
 @router.put("/socios/{socio_id}", status_code=204)
 def actualizar_socio(
-    socio_id: int, datos: CapitalEntrada, db: SesionDb, actual: SoloAdmin, _: PuedeEscribir
+    socio_id: int,
+    datos: CapitalEntrada,
+    db: SesionDb,
+    actual: SoloAdmin,
+    _: PuedeEscribir,
+    __: FueraDeDemo,
 ):
     afectadas = db.execute(
         text("UPDATE socios SET capital_invertido = :c, updated_at = now() WHERE id = :i"),

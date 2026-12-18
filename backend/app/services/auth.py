@@ -117,22 +117,53 @@ def login(
     return _emitir(sesion, fila, ip=ip, user_agent=user_agent)
 
 
+#: Un token rotado hace menos que esto no dispara la alarma de reuso.
+GRACIA_ROTACION = timedelta(seconds=30)
+
+
 def refrescar(
     sesion: Session, token: str, *, ip: str | None = None, user_agent: str | None = None
 ) -> Sesion:
     hasheado = hashear_refresh_token(token)
+    familia = sesion.execute(
+        text("SELECT familia_id FROM refresh_tokens WHERE token_hash = :h"), {"h": hasheado}
+    ).scalar()
+    if familia is None:
+        raise NoAutenticado("La sesión no es válida. Vuelve a entrar.")
+    # Un candado por familia, antes que el de la fila: sin él, mientras una transacción
+    # revoca la familia por reuso, otra podía rotar el token vigente e insertar un
+    # sucesor que el UPDATE de revocación ya no veía (READ COMMITTED), y ese sucesor
+    # quedaba vivo.
+    sesion.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:f, 7101))"), {"f": str(familia)}
+    )
     fila = sesion.execute(
         text(
             "SELECT t.id, t.usuario_id, t.familia_id, t.expira_at, t.revocado_at, "
-            "u.nombre, u.rol::text AS rol, u.activo, u.debe_cambiar_password "
+            "u.nombre, u.rol::text AS rol, u.activo, u.debe_cambiar_password, "
+            # La gracia se mide con el reloj de la base, el mismo que puso revocado_at.
+            "t.revocado_at > now() - make_interval(secs => :gracia) AS reciente, "
+            # ¿El que la rotó fue este mismo navegador? Hay un sucesor vivo con el
+            # mismo user agent creado después de la rotación.
+            "EXISTS (SELECT 1 FROM refresh_tokens s WHERE s.familia_id = t.familia_id "
+            "  AND s.revocado_at IS NULL AND s.created_at >= t.revocado_at "
+            "  AND s.user_agent IS NOT DISTINCT FROM :ua) AS sucesor_propio "
             "FROM refresh_tokens t JOIN usuarios u ON u.id = t.usuario_id "
-            "WHERE t.token_hash = :h"
+            # FOR UPDATE: dos pestañas que refrescan a la vez con el mismo token no
+            # pueden rotarlo las dos; la segunda espera y lo ve ya revocado.
+            "WHERE t.token_hash = :h FOR UPDATE OF t"
         ),
-        {"h": hasheado},
+        {"h": hasheado, "gracia": GRACIA_ROTACION.total_seconds(), "ua": user_agent},
     ).one_or_none()
 
     if fila is None:
         raise NoAutenticado("La sesión no es válida. Vuelve a entrar.")
+
+    if fila.revocado_at is not None and fila.reciente and fila.sucesor_propio:
+        # Dos pestañas del mismo navegador renovaron casi a la vez: la otra ya rotó el
+        # token y la cookie nueva está en camino. No es un robo; el cliente reintenta.
+        # Si el sucesor es de otro navegador, no hay gracia: es el caso del robo.
+        raise NoAutenticado("La sesión se acaba de renovar. Vuelve a intentar.")
 
     if fila.revocado_at is not None:
         # Reuso de un token ya rotado: la cookie se filtro. Se cierra la familia.
@@ -143,6 +174,10 @@ def refrescar(
             ),
             {"f": str(fila.familia_id)},
         )
+        # Se confirma ANTES de lanzar: la dependencia de sesión hace rollback ante
+        # cualquier excepción, y sin este commit la revocación se deshacía en silencio
+        # y la familia robada seguía viva.
+        sesion.commit()
         raise NoAutenticado(
             "Se detectó un uso repetido de la sesión y se cerraron todas por seguridad."
         )

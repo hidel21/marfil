@@ -17,15 +17,18 @@ import {
 } from "lucide-react";
 import { Insignia, Tarjeta, Titulo } from "@/components/ui";
 import { useCalidad, useDatosPago, useVerificacion } from "@/hooks/datos";
+import { useSesion } from "@/hooks/sesion";
 
 /**
  * Configuración: lo que se arregla una vez y lo que casi no se mira.
  *
- * Arriba, lo que la dueña necesita para operar. Abajo, «Avanzado»: socias, auditoría,
+ * Arriba, lo que la dueña necesita para operar. Abajo, «Avanzado»: socios, auditoría,
  * automatizaciones. Esas pantallas salieron del menú porque en una tienda con una sola
  * dueña no se usan a diario, pero siguen aquí.
  */
 export default function Configuracion() {
+  // La cuenta demo no ve lo que el servidor le niega: contraseña, usuarios y cobros.
+  const demo = Boolean(useSesion().yo?.es_demo);
   const datosPago = useDatosPago();
   const calidad = useCalidad(true);
   const verificacion = useVerificacion("pendiente");
@@ -37,24 +40,24 @@ export default function Configuracion() {
       <Titulo>Configuración</Titulo>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Opcion
+        {!demo && <Opcion
           href="/ajustes/pagos"
           icono={<CreditCard />}
           titulo="Cómo te pagan"
           texto="Banco, cédula y teléfono del pago móvil. Salen en los recordatorios de cobro."
           aviso={datosPago.data && !datosPago.data.completo ? "faltan datos" : undefined}
-        />
-        <Opcion href="/ajustes/politica" icono={<Landmark />} titulo="Tus precios" texto="Cuánto le ganas a cada prenda en bolívares y en dólares." />
-        <Opcion href="/ajustes/atributos" icono={<Tags />} titulo="Tallas, colores y más" texto="Los datos de cada prenda: talla, color y los que quieras agregar." />
+        />}
+        <Opcion href="/ajustes/politica" icono={<Landmark />} titulo="Tus precios" texto="Cuánto le ganas a cada producto en bolívares y en dólares." />
+        <Opcion href="/ajustes/atributos" icono={<Tags />} titulo="Tallas, colores y más" texto="Los datos de cada producto: talla, color y los que quieras agregar." />
         <Opcion href="/pagos/confirmar" icono={<BadgeCheck />} titulo="Pagos por verificar" texto="Confirma en el banco que la plata de cada pago llegó." aviso={porVerificar > 0 ? String(porVerificar) : undefined} />
         <Opcion href="/recordatorios" icono={<MessageSquare />} titulo="Recordatorios de cobro" texto="Los mensajes de WhatsApp para recordar los pagos." />
-        <Opcion href="/ajustes/mi-clave" icono={<KeyRound />} titulo="Mi contraseña" texto="Cambiarla cierra tus otras sesiones abiertas." />
+        {!demo && <Opcion href="/ajustes/mi-clave" icono={<KeyRound />} titulo="Mi contraseña" texto="Cambiarla cierra tus otras sesiones abiertas." />}
       </div>
 
-      <h2 className="marca-serif mb-3 mt-8 text-xl">Avanzado</h2>
+      <h2 className="marca-titulo mb-3 mt-8 text-xl">Avanzado</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Opcion href="/ajustes/usuarios" icono={<Users />} titulo="Personas con acceso" texto="Cuentas para vendedoras. Cada una elige su contraseña al entrar." />
-        <Opcion href="/socios" icono={<WalletCards />} titulo="Socias" texto="El capital de cada socia y cómo se reparte la ganancia." />
+        {!demo && <Opcion href="/ajustes/usuarios" icono={<Users />} titulo="Personas con acceso" texto="Cuentas para tu equipo. Cada persona elige su contraseña al entrar." />}
+        <Opcion href="/socios" icono={<WalletCards />} titulo="Socios" texto="El capital de cada socio y cómo se reparte la ganancia." />
         <Opcion href="/ajustes/tasas" icono={<RefreshCw />} titulo="Tasas de cambio" texto="Se actualizan solas. Aquí se corrige la de un día si hace falta." />
         <Opcion
           href="/auditoria"

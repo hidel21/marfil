@@ -72,7 +72,7 @@ def cotizacion_usdt() -> Cotizacion:
             "payTypes": [],
             "publisherType": None,
         },
-        headers={"Content-Type": "application/json", "User-Agent": "ZafiroShop/1.0"},
+        headers={"Content-Type": "application/json", "User-Agent": "HideldevStock/1.0"},
         timeout=TIEMPO_LIMITE,
     )
     respuesta.raise_for_status()

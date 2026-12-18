@@ -52,6 +52,12 @@ frontend/out/
 # Respaldos de base de datos
 backups/
 
-# Rama zafiro: ningún libro de Excel ni archivo de recursos de otra empresa se versiona aquí.
+# Ningún libro de Excel ni archivo de recursos de otra empresa se versiona aquí.
 resources/
 *.xlsx
+
+# Motor del lector de códigos: se copia de node_modules al compilar.
+frontend/public/zxing/
+
+# Motor del lector de códigos: se copia de node_modules al compilar.
+frontend/public/zxing/

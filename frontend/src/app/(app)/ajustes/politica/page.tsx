@@ -15,11 +15,11 @@ type Politica = {
 };
 
 /**
- * Precios: cuánto le gana la tienda a cada prenda.
+ * Precios: cuánto le gana la tienda a cada producto.
  *
  * Antes la pantalla pedía escribir «0.70» para decir 70 % y mostraba las claves
  * internas (GANANCIA_DIVISA). Ahora se escribe el porcentaje y se ve, con un ejemplo
- * en plata, a cuánto quedaría una prenda.
+ * en plata, a cuánto quedaría un producto.
  */
 const PRINCIPALES = [
   { clave: "GANANCIA_DIVISA", etiqueta: "Cuando te pagan en dólares o USDT" },
@@ -27,7 +27,7 @@ const PRINCIPALES = [
 ] as const;
 
 const OTROS: Record<string, string> = {
-  TASA_COMISION: "Comisión de las vendedoras (sobre la ganancia)",
+  TASA_COMISION: "Comisión de los vendedores (sobre la ganancia)",
   TOLERANCIA_PRECIO_PCT: "Cuánto puedes bajar un precio sin escribir un motivo",
 };
 
@@ -81,7 +81,7 @@ export default function Precios() {
 
   return (
     <>
-      <Titulo detalle="El precio de cada prenda se calcula solo, sumándole al costo lo que le ganas.">
+      <Titulo detalle="El precio de cada producto se calcula solo, sumándole al costo lo que le ganas.">
         Tus precios
       </Titulo>
 
@@ -90,10 +90,10 @@ export default function Precios() {
           {PRINCIPALES.map((p) => (
             <Tarjeta key={p.clave}>
               <p className="text-sm text-texto-suave">{p.etiqueta}, le ganas</p>
-              <p className="marca-serif mt-1 text-4xl">{pct(valor(p.clave))}</p>
+              <p className="marca-titulo mt-1 text-4xl">{pct(valor(p.clave))}</p>
               {valor(p.clave) && (
                 <p className="mt-1 text-sm text-texto-suave">
-                  Una prenda que te cuesta {usd(COSTO_EJEMPLO)} se vende en <strong className="text-texto">{vendeA(valor(p.clave) ?? 0)}</strong>.
+                  Un producto que te cuesta {usd(COSTO_EJEMPLO)} se vende en <strong className="text-texto">{vendeA(valor(p.clave) ?? 0)}</strong>.
                 </p>
               )}
             </Tarjeta>
@@ -119,7 +119,7 @@ export default function Precios() {
         </div>
 
         <Tarjeta>
-          <h2 className="marca-serif mb-4 text-xl">{esOtro ? `Cambiar: ${OTROS[clave]}` : "Cambiar lo que le ganas"}</h2>
+          <h2 className="marca-titulo mb-4 text-xl">{esOtro ? `Cambiar: ${OTROS[clave]}` : "Cambiar lo que le ganas"}</h2>
           <form onSubmit={guardar} className="space-y-4">
             {esOtro && (
               <button type="button" className="min-h-11 text-sm text-texto-suave underline" onClick={() => setClave("GANANCIA_DIVISA")}>
@@ -142,7 +142,7 @@ export default function Precios() {
             </Campo>
             {!esOtro && porcentaje !== "" && Number(porcentaje) >= 0 && (
               <p className="rounded-xl bg-marca-suave p-3 text-sm text-marca">
-                Con {porcentaje} %, una prenda que te cuesta {usd(COSTO_EJEMPLO)} se vendería en{" "}
+                Con {porcentaje} %, un producto que te cuesta {usd(COSTO_EJEMPLO)} se vendería en{" "}
                 <strong>{vendeA(d(porcentaje).div(100).toString())}</strong>.
               </p>
             )}

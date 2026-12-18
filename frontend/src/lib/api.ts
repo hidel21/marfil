@@ -81,10 +81,14 @@ async function refrescarSesion(): Promise<boolean> {
   if (refrescando) return refrescando;
   refrescando = (async () => {
     try {
-      const res = await fetch("/api/v1/auth/refresh", {
-        method: "POST",
-        credentials: "include",
-      });
+      const pedir = () => fetch("/api/v1/auth/refresh", { method: "POST", credentials: "include" });
+      let res = await pedir();
+      if (res.status === 401) {
+        // Otra pestaña pudo rotar el token un instante antes: su cookie nueva ya llegó
+        // al navegador. Un reintento corto lo resuelve sin echar a nadie.
+        await new Promise((r) => setTimeout(r, 400));
+        res = await pedir();
+      }
       if (!res.ok) {
         fijarToken(null);
         return false;
@@ -153,7 +157,7 @@ export async function descargar(ruta: string): Promise<{ blob: Blob; nombre: str
   if (res.status === 401 && (await refrescarSesion())) res = await enviar();
   if (!res.ok) throw new FalloApi(res.status, await leerCuerpo(res));
   const disposicion = res.headers.get("content-disposition") ?? "";
-  const nombre = disposicion.match(/filename="?([^";]+)"?/i)?.[1] ?? "zafiro-descarga";
+  const nombre = disposicion.match(/filename="?([^";]+)"?/i)?.[1] ?? "hideldev-stock-descarga";
   return { blob: await res.blob(), nombre };
 }
 

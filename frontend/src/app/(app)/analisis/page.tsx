@@ -128,7 +128,7 @@ function AnalisisVentas() {
 
   return (
     <>
-      <Titulo detalle="Cuánto vendiste y cuánto te pagaron en las fechas que elijas. Puedes filtrar por prenda, clienta o forma de pago.">
+      <Titulo detalle="Cuánto vendiste y cuánto te pagaron en las fechas que elijas. Puedes filtrar por producto, cliente o forma de pago.">
         Ventas y cobros
       </Titulo>
 

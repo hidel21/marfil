@@ -73,6 +73,9 @@ class Usuario(Base, MarcasDeTiempo):
         Boolean, nullable=False, server_default="true"
     )
     ultimo_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: Cuenta de demostración compartida: usa todo, salvo lo que la dejaría inservible
+    #: para el siguiente (contraseña, usuarios, datos de cobro). Ver `app/api/deps.py`.
+    es_demo: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
 
     cliente_id: Mapped[int | None] = mapped_column(
         ForeignKey("clientes.id", name="fk_usuarios_cliente_id_clientes")

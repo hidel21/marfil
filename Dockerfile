@@ -16,4 +16,4 @@ COPY backend/ /app/backend/
 RUN pip install --no-cache-dir /app/backend
 COPY --from=frontend /web/out/ /app/frontend/
 WORKDIR /app/backend
-CMD ["sh", "-c", "python -m alembic upgrade head && python -m app.cli inicializar-admin && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
+CMD ["sh", "-c", "python -m alembic upgrade head && python -m app.cli inicializar-admin && (python -m app.cli sembrar-demo || echo 'AVISO: la demo no se sembró; la app arranca igual.') && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]

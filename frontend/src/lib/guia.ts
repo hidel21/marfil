@@ -1,10 +1,10 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 /** Claves de la guía de primeros pasos del Inicio, guardadas en este navegador. */
-export const CLAVE_GUIA_OCULTA = "zafiro.primeros-pasos.oculto";
-export const CLAVE_PRECIOS_REVISADOS = "zafiro.precios.revisados";
+export const CLAVE_GUIA_OCULTA = "hideldev-stock.primeros-pasos.oculto";
+export const CLAVE_PRECIOS_REVISADOS = "hideldev-stock.precios.revisados";
 
-const EVENTO = "zafiro:guia";
+const EVENTO = "hideldev-stock:guia";
 
 function suscribir(aviso: () => void) {
   window.addEventListener("storage", aviso);

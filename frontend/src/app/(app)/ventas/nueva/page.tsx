@@ -37,13 +37,13 @@ import type { Cotizacion, LineaCotizada } from "@/lib/tipos";
  * Nueva venta, en el orden en que pasa en la tienda.
  *
  * 1. ¿Cómo te paga? — bolívares a tasa BCV o dólares/USDT. Decide el precio de cada
- *    prenda, por eso va primero: antes se podían agregar prendas sin haberlo elegido.
- * 2. Las prendas, con el precio configurado ya puesto.
- * 3. La clienta, o una nueva ahí mismo.
+ *    producto, por eso va primero: antes se podían agregar productos sin haberlo elegido.
+ * 2. Los productos, con el precio configurado ya puesto.
+ * 3. El cliente, o uno nuevo ahí mismo.
  * 4. ¿Cómo queda la venta? — pagó todo, una parte o después.
  *
  * El punto 4 es el que más importaba: elegir «contado» guardaba la venta pero no el
- * pago, así que la dueña creía haber cobrado y la clienta aparecía debiendo. Ahora la
+ * pago, así que la dueña creía haber cobrado y el cliente aparecía debiendo. Ahora la
  * venta y su pago se guardan juntos, en una sola operación.
  *
  * El precio lo sigue revisando el backend en cada cambio (la misma función que valida
@@ -135,7 +135,7 @@ export default function NuevaVenta() {
         onSuccess: (valor) => {
           setErrorCotizacion(null);
           setResultadoCotizacion({ firma: firmaCuerpo, valor });
-          // Si cambió la moneda, las prendas que nadie tocó toman el precio de la nueva.
+          // Si cambió la moneda, los productos que nadie tocó toman el precio de la nueva.
           setLineas((prev) => {
             let cambio = false;
             const nuevas = prev.map((l, i) => {
@@ -187,11 +187,11 @@ export default function NuevaVenta() {
   // Lo que falta, en palabras: el botón dice qué hacer en vez de quedar gris sin más.
   const faltantes: string[] = [];
   if (!moneda) faltantes.push("Elige cómo te paga.");
-  if (lineas.length === 0) faltantes.push("Agrega al menos una prenda.");
+  if (lineas.length === 0) faltantes.push("Agrega al menos un producto.");
   for (const l of lineas) {
     if (l.precio === "") faltantes.push(`Escribe cuánto vas a cobrar por ${l.nombre}.`);
   }
-  if (!clienteId) faltantes.push("Elige la clienta.");
+  if (!clienteId) faltantes.push("Elige el cliente.");
   if (condicion === "parte") {
     if (!montoParte || Number(montoParte) <= 0) faltantes.push("Escribe cuánto pagó.");
     else if (total && montoParteUsd && montoParteUsd.gte(total))
@@ -270,7 +270,7 @@ export default function NuevaVenta() {
                 <ComboboxProducto moneda={moneda} onElegir={agregar} />
                 {lineas.length === 0 && (
                   <p className="text-sm text-texto-suave">
-                    Escribe el nombre de la prenda. Si todavía no está cargada, puedes crearla aquí mismo.
+                    Escribe el nombre del producto. Si todavía no está cargado, puedes crearlo aquí mismo.
                   </p>
                 )}
                 {lineas.map((l, i) => (
@@ -293,7 +293,7 @@ export default function NuevaVenta() {
                     className="flex min-h-11 items-center gap-1 text-sm font-medium text-marca"
                   >
                     <Plus className="size-4" />
-                    Agregar otra prenda
+                    Agregar otro producto
                   </button>
                 )}
               </>
@@ -402,7 +402,7 @@ export default function NuevaVenta() {
 
         <div className="space-y-4 lg:sticky lg:top-6 lg:self-start">
           <Tarjeta>
-            <p className="marca-serif mb-3 text-lg">Resumen</p>
+            <p className="marca-titulo mb-3 text-lg">Resumen</p>
             {!listoParaCotizar ? (
               <p className="text-sm text-texto-suave">Aquí vas a ver el total apenas completes los pasos.</p>
             ) : cotizar.isPending && !cotizacion ? (
@@ -448,7 +448,7 @@ export default function NuevaVenta() {
                 />
                 <span>
                   No hay suficientes unidades cargadas. Márcalo si es una venta por encargo
-                  y la prenda llega después.
+                  y el producto llega después.
                 </span>
               </label>
             )}
@@ -473,7 +473,7 @@ export default function NuevaVenta() {
             )}
             {cotizacion?.bloqueada && (
               <p className="mt-3 rounded-lg bg-critico-suave p-3 text-sm text-critico">
-                Revisa el aviso de precio en las prendas antes de guardar.
+                Revisa el aviso de precio en los productos antes de guardar.
               </p>
             )}
 
@@ -512,7 +512,7 @@ function Fila({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
-/** Elegir la clienta, o crearla sin salir de la venta. */
+/** Elegir el cliente, o crearlo sin salir de la venta. */
 function ElegirClienta({
   clienteId,
   onElegir,
@@ -539,11 +539,11 @@ function ElegirClienta({
       setNombre("");
       setTelefono("");
     } catch (err) {
-      toast.error(err instanceof FalloApi ? err.mensaje : "No pudimos agregar la clienta");
+      toast.error(err instanceof FalloApi ? err.mensaje : "No pudimos agregar el cliente");
     }
   }
 
-  if (clientes.isError) return <ErrorCarga que="las clientas" onReintentar={() => clientes.refetch()} />;
+  if (clientes.isError) return <ErrorCarga que="los clientes" onReintentar={() => clientes.refetch()} />;
 
   const elegida = (clientes.data ?? []).find((c) => c.id === clienteId);
 
@@ -556,7 +556,7 @@ function ElegirClienta({
             onChange={(e) => onElegir(Number(e.target.value) || null)}
             className="flex-1"
           >
-            <option value="">Elige la clienta…</option>
+            <option value="">Elige el cliente…</option>
             {(clientes.data ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nombre}
@@ -566,7 +566,7 @@ function ElegirClienta({
           </Select>
           <Boton type="button" variante="secundario" onClick={() => setNueva(true)}>
             <UserPlus className="size-4" />
-            Nueva clienta
+            Nuevo cliente
           </Boton>
         </div>
       )}
@@ -602,7 +602,7 @@ function ElegirClienta({
 }
 
 /**
- * Una prenda de la venta, con el aviso de precio.
+ * Un producto de la venta, con el aviso de precio.
  *
  * Si el precio se aleja del configurado, el panel ofrece las salidas en palabras simples
  * y exige elegir una: usar el precio configurado, cambiar cómo paga, o dejar el precio
@@ -681,7 +681,7 @@ function LineaVenta({
 
       {sinPrecio && (
         <p className={`mt-2 text-sm ${marcarFalta ? "text-critico" : "text-texto-suave"}`}>
-          Escribe cuánto vas a cobrar por esta prenda.
+          Escribe cuánto vas a cobrar por este producto.
         </p>
       )}
 
@@ -717,14 +717,14 @@ function LineaVenta({
                     {a.exige_admin && " (queda con tu nombre)"}
                   </span>
                   <Input
-                    placeholder="Clienta frecuente, promoción, precio que le diste antes…"
+                    placeholder="Cliente frecuente, promoción, precio que le diste antes…"
                     value={linea.motivo ?? ""}
                     onChange={(e) => onCambiar({ motivo: e.target.value })}
                   />
                 </label>
               )}
               {a.exige_admin && !esAdmin && (
-                <p className="text-sm">Esto lo tiene que autorizar la dueña: venderla así es perder plata.</p>
+                <p className="text-sm">Esto lo tiene que autorizar el administrador: venderlo así es perder dinero.</p>
               )}
             </div>
           </div>

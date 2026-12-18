@@ -35,6 +35,7 @@ class UsuarioActual:
     rol: RolUsuario
     cliente_id: int | None
     debe_cambiar_password: bool
+    es_demo: bool = False
 
     @property
     def es_admin(self) -> bool:
@@ -102,7 +103,8 @@ def usuario_actual(
 
     fila = db.execute(
         text(
-            "SELECT id, nombre, email, rol::text AS rol, cliente_id, debe_cambiar_password "
+            "SELECT id, nombre, email, rol::text AS rol, cliente_id, debe_cambiar_password, "
+            "es_demo "
             "FROM usuarios WHERE id = :i AND activo"
         ),
         {"i": int(datos["sub"])},
@@ -121,6 +123,7 @@ def usuario_actual(
         rol=RolUsuario(fila.rol),
         cliente_id=fila.cliente_id,
         debe_cambiar_password=fila.debe_cambiar_password,
+        es_demo=fila.es_demo,
     )
 
 
@@ -154,6 +157,27 @@ def escritura_permitida() -> None:
 
 
 PuedeEscribir = Annotated[None, Depends(escritura_permitida)]
+
+
+def fuera_de_demo(actual: Usuario) -> UsuarioActual:
+    """La cuenta de demostración lo usa todo, salvo lo que la dejaría inservible.
+
+    Varias personas entran con la misma cuenta. Si una cambiara la contraseña, creara
+    usuarios o reactivara códigos, el siguiente interesado no podría entrar o vería
+    cuentas ajenas. La regla vive acá, en un solo lugar, y se lee de la base
+    (`usuarios.es_demo`), no del token: quitarle la marca a la cuenta surte efecto en
+    el siguiente pedido.
+    """
+    if actual.es_demo:
+        raise SinPermiso(
+            "En la cuenta de demostración esto está desactivado para que la próxima "
+            "persona la encuentre igual."
+        )
+    return actual
+
+
+#: Para endpoints que una cuenta demo no puede usar (contraseña, usuarios, cobros).
+FueraDeDemo = Annotated[UsuarioActual, Depends(fuera_de_demo)]
 
 
 @dataclass(frozen=True)

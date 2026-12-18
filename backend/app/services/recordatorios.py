@@ -28,6 +28,7 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.identidad import NOMBRE_NEGOCIO
 from app.integrations.notificaciones.base import Accion, obtener_proveedor
 from app.models.parametro import CLAVE_NOMBRE_NEGOCIO, CLAVE_PROVEEDOR_NOTIFICACIONES
 from app.models.recordatorio import (
@@ -152,7 +153,7 @@ def preparar_lote(
     # Se valida una sola vez, al principio: si faltan los datos de pago no hay lote.
     leer_datos_pago(sesion).como_bloque()
 
-    negocio = _config(sesion, CLAVE_NOMBRE_NEGOCIO, "Zafiro Shop")
+    negocio = _config(sesion, CLAVE_NOMBRE_NEGOCIO, NOMBRE_NEGOCIO)
     proveedor = obtener_proveedor(_config(sesion, CLAVE_PROVEEDOR_NOTIFICACIONES, None))
     dias_cooldown = entero(sesion, "DIAS_ENTRE_RECORDATORIOS")
     max_mes = entero(sesion, "MAX_RECORDATORIOS_POR_VENTA_MES")

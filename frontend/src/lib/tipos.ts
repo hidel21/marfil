@@ -26,6 +26,8 @@ export type Yo = {
   cliente_id: number | null;
   debe_cambiar_password: boolean;
   ve_costos: boolean;
+  /** Cuenta de demostración compartida: no cambia contraseña, usuarios ni cobros. */
+  es_demo?: boolean;
 };
 
 export type Drill = { endpoint: string; params: Record<string, unknown> };

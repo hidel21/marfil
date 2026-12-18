@@ -26,8 +26,8 @@ import { fecha, hoyLocal } from "@/lib/formato";
  * Registrar un pago, empezando por quien paga.
  *
  * Antes el formulario partía de una lista de ventas («V-2026-0012 — Vestido — debe
- * $20»): la dueña tenía que traducir a la clienta en una compra. Ahora elige a la
- * clienta, ve cuánto debe y en qué compras, y si tiene una sola se elige sola.
+ * $20»): la dueña tenía que traducir al cliente en una compra. Ahora elige al
+ * cliente, ve cuánto debe y en qué compras, y si tiene una sola se elige sola.
  *
  * Tres cosas que cambian respecto a la versión anterior:
  * - La tasa se muestra como un dato («Tasa BCV del 01/12: Bs 655,20 por $1») y no como
@@ -78,7 +78,7 @@ function NuevoPago() {
     [cobranza.data],
   );
 
-  // Llegar con ?venta= (desde Por cobrar) elige también a la clienta.
+  // Llegar con ?venta= (desde Por cobrar) elige también al cliente.
   const clienta =
     clientas.find((c) => c.cliente_id === clienteId) ??
     (ventaId ? clientas.find((c) => c.ventas.some((v) => v.venta_id === ventaId)) : undefined);
@@ -108,7 +108,7 @@ function NuevoPago() {
   const otrasCompras = compras.filter((v) => v.venta_id !== venta?.venta_id);
 
   const faltantes: string[] = [];
-  if (!clienta) faltantes.push("Elige a la clienta.");
+  if (!clienta) faltantes.push("Elige al cliente.");
   else if (ventaPedidaPerdida) faltantes.push("Esa compra ya no está pendiente: elige otra.");
   else if (!venta) faltantes.push("Elige qué compra está pagando.");
   if (!monto || Number(monto) <= 0) faltantes.push("Escribe cuánto pagó.");
@@ -160,14 +160,14 @@ function NuevoPago() {
     return (
       <>
         <Titulo>Registrar pago</Titulo>
-        <Vacio titulo="Nadie te debe nada" detalle="Cuando una clienta quede debiendo, aquí vas a poder registrar sus pagos." />
+        <Vacio titulo="Nadie te debe nada" detalle="Cuando un cliente quede debiendo, aquí vas a poder registrar sus pagos." />
       </>
     );
   }
 
   return (
     <>
-      <Titulo detalle="Elige a la clienta, la compra que está pagando y cuánto te pagó.">
+      <Titulo detalle="Elige al cliente, la compra que está pagando y cuánto te pagó.">
         Registrar pago
       </Titulo>
 
@@ -183,7 +183,7 @@ function NuevoPago() {
                   setAceptarSobrante(false);
                 }}
               >
-                <option value="">Elige a la clienta…</option>
+                <option value="">Elige al cliente…</option>
                 {clientas.map((c) => (
                   <option key={c.cliente_id} value={c.cliente_id}>
                     {c.cliente} — debe {usd(c.deuda_usd)}
@@ -286,7 +286,7 @@ function NuevoPago() {
                           ))}
                         </Select>
                       </Campo>
-                      <Campo etiqueta="Bolívares por $1" ayuda="Si la acordaste con la clienta, escríbela aquí.">
+                      <Campo etiqueta="Bolívares por $1" ayuda="Si la acordaste con el cliente, escríbela aquí.">
                         <Input
                           type="number"
                           inputMode="decimal"
@@ -375,7 +375,7 @@ function NuevoPago() {
                 <summary className="cursor-pointer py-2 text-sm text-texto-suave">Agregar una nota</summary>
                 <Campo
                   etiqueta="Nota"
-                  ayuda="Si estás volviendo a cargar un pago que anulaste porque era de otra clienta, deja la referencia vacía y escríbela aquí."
+                  ayuda="Si estás volviendo a cargar un pago que anulaste porque era de otro cliente, deja la referencia vacía y escríbela aquí."
                 >
                   <Input value={notas} onChange={(e) => setNotas(e.target.value)} maxLength={1000} />
                 </Campo>
@@ -385,12 +385,12 @@ function NuevoPago() {
         </div>
 
         <Tarjeta className="lg:sticky lg:top-6 lg:self-start">
-          <p className="marca-serif mb-3 text-lg">Resumen</p>
+          <p className="marca-titulo mb-3 text-lg">Resumen</p>
           {!venta ? (
-            <p className="text-sm text-texto-suave">Elige a la clienta y la compra para ver cómo queda.</p>
+            <p className="text-sm text-texto-suave">Elige al cliente y la compra para ver cómo queda.</p>
           ) : (
             <dl className="space-y-2 text-sm">
-              <Fila etiqueta="Clienta">{clienta?.cliente}</Fila>
+              <Fila etiqueta="Cliente">{clienta?.cliente}</Fila>
               <Fila etiqueta="Compra">{venta.producto ?? venta.codigo}</Fila>
               <Fila etiqueta="Debe hoy"><Dinero valor={venta.saldo_usd} /></Fila>
               <hr className="border-borde" />

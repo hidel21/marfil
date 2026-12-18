@@ -1,10 +1,12 @@
 """Comandos de administracion.
 
     python -m app.cli usuarios
-    python -m app.cli establecer-password ariana@ejemplo.com
+    python -m app.cli establecer-password admin@ejemplo.com
     python -m app.cli inicializar-admin
-    python -m app.cli crear-usuario ana@zafiro.test "Ana" vendedor
+    python -m app.cli crear-usuario ana@ejemplo.com "Ana" vendedor
     python -m app.cli estado
+    DEMO=true python -m app.cli sembrar-demo
+    DEMO=true python -m app.cli reiniciar-demo
 
 Sin dependencias de CLI extra: argparse alcanza para cinco comandos y evita sumar
 una libreria al despliegue.
@@ -230,7 +232,7 @@ def _inicializar_admin() -> int:
                 {"bloqueado": HASH_BLOQUEADO},
             ).scalar()
             if hay_admin:
-                print("Administradora ya inicializada.")
+                print("Administración ya inicializada.")
                 return 0
             print(
                 "No hay ninguna cuenta de administración que pueda entrar, ni una "
@@ -280,17 +282,21 @@ def _inicializar_admin() -> int:
                 text("UPDATE socios SET nombre = :n WHERE usuario_id = :i"),
                 {"n": nombre, "i": cuenta.id},
             )
-    print(f"Administradora activada: {email}.")
+    print(f"Administración activada: {email}.")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="app.cli", description="Administración de Zafiro Shop")
+    parser = argparse.ArgumentParser(prog="app.cli", description="Administración de Hideldev Stock")
     sub = parser.add_subparsers(dest="comando", required=True)
 
     sub.add_parser("usuarios", help="listar usuarios y su estado")
     sub.add_parser("estado", help="revisión, conteos y si falta configuración")
     sub.add_parser("inicializar-admin", help="activa una vez el admin desde una variable segura")
+    sub.add_parser("sembrar-demo", help="con DEMO=true: negocio ficticio y cuenta demo (una vez)")
+    sub.add_parser(
+        "reiniciar-demo", help="con DEMO=true y base marcada como demo: borra todo y re-siembra"
+    )
 
     p_pass = sub.add_parser("establecer-password", help="fijar la contraseña de un usuario")
     p_pass.add_argument("email")
@@ -314,6 +320,14 @@ def main(argv: list[str] | None = None) -> int:
         return _estado()
     if args.comando == "inicializar-admin":
         return _inicializar_admin()
+    if args.comando == "sembrar-demo":
+        from app import demo
+
+        return demo.sembrar()
+    if args.comando == "reiniciar-demo":
+        from app import demo
+
+        return demo.reiniciar()
     if args.comando == "establecer-password":
         return _establecer_password(args.email, args.password)
     if args.comando == "crear-usuario":

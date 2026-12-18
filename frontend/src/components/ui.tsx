@@ -51,8 +51,8 @@ export function Insignia({
 type VarianteBoton = "primario" | "secundario" | "peligro" | "fantasma";
 
 const CLASES_BOTON: Record<VarianteBoton, string> = {
-  primario: "bg-marca text-white shadow-sm hover:bg-navegacion",
-  secundario: "border border-borde bg-superficie hover:border-acento/60 hover:bg-acento-suave/45",
+  primario: "bg-marca text-white shadow-sm hover:bg-vino-noche",
+  secundario: "border border-borde bg-superficie hover:border-marca/40 hover:bg-marca-suave/60",
   peligro: "bg-critico text-white hover:opacity-90",
   fantasma: "hover:bg-fondo",
 };
@@ -108,7 +108,7 @@ export function Campo({
 
 export const claseInput =
   "min-h-11 w-full rounded-xl border border-borde bg-white px-3.5 py-2.5 text-base sm:text-sm " +
-  "outline-none transition placeholder:text-texto-suave/70 focus:border-acento focus:ring-3 focus:ring-acento/15";
+  "outline-none transition placeholder:text-texto-suave/70 focus:border-marca focus:ring-3 focus:ring-marca/15";
 
 export function Input(props: React.ComponentProps<"input">) {
   return <input {...props} className={clsx(claseInput, props.className)} />;
@@ -173,7 +173,7 @@ export function Titulo({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="marca-serif text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{children}</h1>
+        <h1 className="marca-titulo text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{children}</h1>
         {detalle && <p className="mt-1 text-sm text-texto-suave">{detalle}</p>}
       </div>
       {accion}
@@ -233,7 +233,7 @@ export function ErrorCarga({
   que,
   onReintentar,
 }: {
-  /** «las deudas», «las prendas»... */
+  /** «las deudas», «los productos»... */
   que: string;
   onReintentar?: () => void;
 }) {

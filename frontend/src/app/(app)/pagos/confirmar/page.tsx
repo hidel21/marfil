@@ -87,7 +87,7 @@ export default function ConfirmarPagos() {
 
   return (
     <>
-      <Titulo detalle="Revisa en tu banco que cada pago llegó. Si llegó, confírmalo; si no llegó, recházalo y la clienta vuelve a deberlo.">
+      <Titulo detalle="Revisa en tu banco que cada pago llegó. Si llegó, confírmalo; si no llegó, recházalo y el cliente vuelve a deberlo.">
         Pagos por verificar
       </Titulo>
 
@@ -144,7 +144,7 @@ export default function ConfirmarPagos() {
                 </Th>
               )}
               <Th>Fecha</Th>
-              <Th>Clienta</Th>
+              <Th>Cliente</Th>
               <Th>Método</Th>
               <Th>Referencia</Th>
               <Th className="text-right">Recibido</Th>
@@ -224,7 +224,7 @@ function Rechazar({ pago }: { pago: PagoAVerificar }) {
     try {
       await rechazar.mutateAsync({ id: pago.id, motivo: motivo.trim() });
       toast.success(`Pago de ${pago.cliente} rechazado`, {
-        description: "El pago quedó anulado y la clienta vuelve a deberlo.",
+        description: "El pago quedó anulado y el cliente vuelve a deberlo.",
       });
       setAbierto(false);
     } catch (err) {

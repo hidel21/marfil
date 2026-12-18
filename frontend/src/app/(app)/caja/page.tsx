@@ -44,7 +44,7 @@ import type { MovimientoCaja } from "@/lib/tipos";
  */
 
 const NOMBRE_TIPO: Record<MovimientoCaja["tipo"], string> = {
-  cobro: "Pago de clienta",
+  cobro: "Pago de cliente",
   reverso_cobro: "Pago anulado",
   gasto: "Gasto",
   compra: "Compra de mercancía",
@@ -84,7 +84,7 @@ export default function Caja() {
 
   return (
     <>
-      <Titulo detalle="Sube con cada pago de tus clientas y baja con cada compra o gasto.">Caja</Titulo>
+      <Titulo detalle="Sube con cada pago de tus clientes y baja con cada compra o gasto.">Caja</Titulo>
 
       {caja.isError ? (
         <ErrorCarga que="la caja" onReintentar={() => caja.refetch()} />
@@ -97,7 +97,7 @@ export default function Caja() {
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-sm text-texto-suave">Saldo registrado (en dólares)</p>
-                  <p className={clsx("marca-serif mt-1 text-4xl", Number(d.saldo_actual_usd) < 0 && "text-critico")}>
+                  <p className={clsx("marca-titulo mt-1 text-4xl", Number(d.saldo_actual_usd) < 0 && "text-critico")}>
                     <Dinero valor={d.saldo_actual_usd} cero="$0.00" />
                   </p>
                 </div>
@@ -127,7 +127,7 @@ export default function Caja() {
               <p className="mb-2 text-sm font-medium">¿Qué quieres anotar?</p>
               <div className="grid gap-2">
                 <Boton variante="secundario" className="justify-start" onClick={() => setAccion("puse")}>
-                  <ArrowDownLeft className="size-4 text-ok" /> Puse dinero en la tienda
+                  <ArrowDownLeft className="size-4 text-ok" /> Puse dinero en el negocio
                 </Boton>
                 <Boton variante="secundario" className="justify-start" onClick={() => setAccion("saque")}>
                   <ArrowUpRight className="size-4 text-critico" /> Saqué dinero para mí
@@ -191,7 +191,7 @@ export default function Caja() {
           </Tarjeta>
 
           {!d.movimientos.length ? (
-            <Vacio titulo="Todavía no hay movimientos" detalle="Los pagos de tus clientas, las compras y los gastos van a aparecer aquí." />
+            <Vacio titulo="Todavía no hay movimientos" detalle="Los pagos de tus clientes, las compras y los gastos van a aparecer aquí." />
           ) : (
             <Movimientos movimientos={d.movimientos} />
           )}
@@ -296,7 +296,7 @@ function Movimientos({ movimientos }: { movimientos: MovimientoCaja[] }) {
 type Accion = "puse" | "saque" | "inicial" | "correccion";
 
 const TEXTO_ACCION: Record<Accion, { titulo: string; concepto: string; boton: string }> = {
-  puse: { titulo: "Puse dinero en la tienda", concepto: "Dinero que puse en la tienda", boton: "Anotar dinero que puse" },
+  puse: { titulo: "Puse dinero en el negocio", concepto: "Dinero que puse en el negocio", boton: "Anotar dinero que puse" },
   saque: { titulo: "Saqué dinero para mí", concepto: "Dinero que saqué", boton: "Anotar dinero que saqué" },
   inicial: { titulo: "Dinero que tenía al empezar", concepto: "Dinero al empezar", boton: "Anotar dinero inicial" },
   correccion: { titulo: "Corregir el saldo", concepto: "Corrección del saldo", boton: "Anotar corrección" },
@@ -307,7 +307,7 @@ function NuevoMovimiento({ accion, alCerrar }: { accion: Accion; alCerrar: () =>
   const socios = useSocios();
   const texto = TEXTO_ACCION[accion];
   const listaSocios = socios.data?.items ?? [];
-  // Con una sola socia no hay nada que elegir: es ella.
+  // Con un solo socio no hay nada que elegir: es ese.
   const [socio, setSocio] = useState("");
   const socioElegido = socio || (listaSocios.length === 1 ? String(listaSocios[0]?.id ?? "") : "");
   const [sentido, setSentido] = useState<"entrada" | "salida" | "">("");
@@ -345,7 +345,7 @@ function NuevoMovimiento({ accion, alCerrar }: { accion: Accion; alCerrar: () =>
   return (
     <Tarjeta className="mb-5">
       <form onSubmit={guardar} className="space-y-4">
-        <p className="marca-serif text-xl">{texto.titulo}</p>
+        <p className="marca-titulo text-xl">{texto.titulo}</p>
         {accion === "correccion" && (
           <Opciones<"entrada" | "salida">
             valor={sentido}
@@ -388,7 +388,7 @@ function NuevoMovimiento({ accion, alCerrar }: { accion: Accion; alCerrar: () =>
           <Input value={nota} onChange={(e) => setNota(e.target.value)} maxLength={1000} />
         </Campo>
         {conSocia && listaSocios.length === 0 && !socios.isLoading && (
-          <Insignia tono="ambar">No hay socias cargadas: agrégala en Configuración → Socias.</Insignia>
+          <Insignia tono="ambar">No hay socios cargados: agrégalo en Configuración → Socios.</Insignia>
         )}
         <div className="flex flex-wrap gap-2">
           <Boton type="submit" disabled={!listo}>{texto.boton}</Boton>

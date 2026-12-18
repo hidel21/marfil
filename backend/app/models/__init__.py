@@ -33,7 +33,13 @@ from app.models.enums import (
 from app.models.importacion import EnlaceImportacion, FilaImportada, Importacion
 from app.models.pago import Pago
 from app.models.parametro import Configuracion, ParametroPrecio
-from app.models.producto import MovimientoStock, Producto, ProductoAlias
+from app.models.producto import (
+    LoteEscaneo,
+    MovimientoStock,
+    Producto,
+    ProductoAlias,
+    ProductoCodigo,
+)
 from app.models.recordatorio import PlantillaMensaje, PlantillaVersion, Recordatorio
 from app.models.tasa import TasaCambio
 from app.models.usuario import RefreshToken, Socio, Usuario
@@ -76,6 +82,8 @@ __all__ = [
     "PlantillaVersion",
     "Producto",
     "ProductoAlias",
+    "ProductoCodigo",
+    "LoteEscaneo",
     "Proveedor",
     "Recordatorio",
     "RefreshToken",

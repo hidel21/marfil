@@ -7,7 +7,7 @@ import secrets
 from fastapi import APIRouter, Header
 from sqlalchemy import text
 
-from app.api.deps import PuedeEscribir, SesionDb, SoloAdmin
+from app.api.deps import FueraDeDemo, PuedeEscribir, SesionDb, SoloAdmin
 from app.api.errors import ErrorNegocio
 from app.config import obtener_settings
 from app.jobs.operativos import JOBS, ejecutar
@@ -37,7 +37,11 @@ def listar(db: SesionDb, actual: SoloAdmin):
 
 @router.post("/{nombre}/ejecutar")
 def ejecutar_manual(
-    nombre: str, actual: SoloAdmin, _: PuedeEscribir, x_job_secret: str | None = Header(None)
+    nombre: str,
+    actual: SoloAdmin,
+    _: PuedeEscribir,
+    __: FueraDeDemo,
+    x_job_secret: str | None = Header(None),
 ):
     del actual
     if nombre not in JOBS:

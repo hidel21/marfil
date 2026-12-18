@@ -42,6 +42,8 @@ class YoSalida(Esquema):
     cliente_id: int | None
     debe_cambiar_password: bool
     ve_costos: bool
+    #: La interfaz oculta lo que la cuenta demo no puede usar (el backend igual lo niega).
+    es_demo: bool = False
 
 
 class CambiarPasswordEntrada(BaseModel):

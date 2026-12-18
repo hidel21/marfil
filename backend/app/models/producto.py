@@ -36,7 +36,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -181,3 +181,54 @@ class MovimientoStock(Base):
     referencia_id: Mapped[int | None] = mapped_column(Integer)
     usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id"))
     notas: Mapped[str | None] = mapped_column(Text)
+
+
+class ProductoCodigo(Base):
+    """Un código de barras o QR de un producto. Ver la migración 0018."""
+
+    __tablename__ = "productos_codigos"
+    __table_args__ = (
+        CheckConstraint("length(btrim(codigo_canonico)) > 0", name="no_vacio"),
+        UniqueConstraint("codigo_canonico", name="uq_productos_codigos_canonico"),
+        Index("ix_productos_codigos_producto", "producto_id"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    producto_id: Mapped[int] = mapped_column(
+        ForeignKey("productos.id", name="fk_productos_codigos_producto_id_productos"),
+        nullable=False,
+    )
+    #: Lo que entregó la lectora, sin espacios ni caracteres de control en los bordes.
+    codigo_leido: Mapped[str] = mapped_column(String(256), nullable=False)
+    #: La clave única: GTIN-14 para EAN/UPC válidos, el texto tal cual para el resto.
+    codigo_canonico: Mapped[str] = mapped_column(String(256), nullable=False)
+    simbologia: Mapped[str | None] = mapped_column(String(24))
+    creado_por_usuario_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", name="fk_productos_codigos_creado_por_usuario_id_usuarios")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class LoteEscaneo(Base):
+    """Una confirmación del escáner, con su clave de idempotencia. Ver la 0018."""
+
+    __tablename__ = "lotes_escaneo"
+    __table_args__ = (
+        CheckConstraint("tipo IN ('entrada', 'alta')", name="tipo"),
+        UniqueConstraint("clave", name="uq_lotes_escaneo_clave"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    clave: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    tipo: Mapped[str] = mapped_column(String(16), nullable=False)
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", name="fk_lotes_escaneo_usuario_id_usuarios"), nullable=False
+    )
+    huella: Mapped[str] = mapped_column(String(64), nullable=False)
+    nota: Mapped[str | None] = mapped_column(Text)
+    resultado: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

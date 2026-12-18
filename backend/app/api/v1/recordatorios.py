@@ -13,7 +13,14 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from app.api.deps import AdminOVendedor, PuedeEscribir, SesionDb, SoloAdmin, Usuario
+from app.api.deps import (
+    AdminOVendedor,
+    FueraDeDemo,
+    PuedeEscribir,
+    SesionDb,
+    SoloAdmin,
+    Usuario,
+)
 from app.schemas.comun import Esquema, Money
 from app.services import recordatorios as svc
 from app.services.plantillas import (
@@ -176,6 +183,7 @@ def guardar_plantilla(
     db: SesionDb,
     actual: SoloAdmin,
     _: PuedeEscribir,
+    __: FueraDeDemo,
 ):
     """Guarda una version nueva. Rechaza datos de pago escritos a mano.
 

@@ -1,13 +1,16 @@
-# Zafiro Shop en Render: un solo servicio Docker (API + frontend estático) contra Neon.
-# Se despliega desde la rama `zafiro`. Las variables con `sync: false` se cargan a mano
-# en el panel de Render al crear el servicio; nunca van en el repositorio.
+# Hideldev Stock (demo) en Render: un solo servicio Docker (API + frontend estático)
+# contra su propia base de Neon. Se despliega desde la rama `hideldev-stock`.
+#
+# Las variables con `sync: false` se cargan a mano en el panel de Render al crear el
+# servicio (la cadena de la base y las claves): nunca van en el repositorio, que es
+# público.
 services:
   - type: web
-    name: zafiro-shop
+    name: hideldev-stock-demo
     runtime: docker
     plan: free
     region: virginia
-    branch: zafiro
+    branch: hideldev-stock
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/salud
@@ -15,23 +18,30 @@ services:
     envVars:
       - key: ENTORNO
         value: produccion
-      # Cadena de conexión del proyecto de Neon de Zafiro (no el de Marfil).
+      # Cadena de conexión del proyecto de Neon de la demo (ni Marfil ni Zafiro).
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: JOB_SECRET
         generateValue: true
-      # La administradora. Se activa una sola vez, en el primer arranque.
+      # La cuenta de administración (la tuya). Se activa una sola vez, en el primer arranque.
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_NOMBRE
-        value: Ariana Valbuena
+        value: Hidel
       - key: ADMIN_INITIAL_PASSWORD
+        sync: false
+      # La demostración: siembra el negocio ficticio y la cuenta que se comparte.
+      - key: DEMO
+        value: "true"
+      - key: DEMO_EMAIL
+        value: demo@hideldev.example
+      - key: DEMO_PASSWORD
         sync: false
       # Si Render le asigna otra URL al servicio, se corrige aquí.
       - key: CORS_ORIGENES
-        value: https://zafiro-shop.onrender.com
+        value: https://hideldev-stock-demo.onrender.com
       - key: JOBS_HABILITADOS
         value: "false"
       - key: ZONA_HORARIA

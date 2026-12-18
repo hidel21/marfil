@@ -15,7 +15,14 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from app.api.deps import AdminOVendedor, PuedeEscribir, SesionDb, SoloAdmin, Usuario
+from app.api.deps import (
+    AdminOVendedor,
+    FueraDeDemo,
+    PuedeEscribir,
+    SesionDb,
+    SoloAdmin,
+    Usuario,
+)
 from app.core.normalizacion import clave_nombre
 from app.schemas.comun import Esquema, Money
 from app.services import atributos as atributos_svc
@@ -257,6 +264,7 @@ def fusionar(
     db: SesionDb,
     actual: SoloAdmin,
     _: PuedeEscribir,
+    __: FueraDeDemo,
 ):
     """Fusiona un producto en otro y repunta las lineas de venta.
 
@@ -288,6 +296,12 @@ def fusionar(
     )
     db.execute(
         text("UPDATE productos_alias SET producto_id = :d WHERE producto_id = :p"),
+        {"d": datos.destino_id, "p": producto_id},
+    )
+    # Las etiquetas del perdedor siguen pegadas en la mercancía: al escanearlas tienen
+    # que llevar al sobreviviente.
+    db.execute(
+        text("UPDATE productos_codigos SET producto_id = :d WHERE producto_id = :p"),
         {"d": datos.destino_id, "p": producto_id},
     )
     db.execute(
