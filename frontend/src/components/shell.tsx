@@ -30,6 +30,7 @@ import { useCalidad, useDatosPago, useVerificacion } from "@/hooks/datos";
 import { useSesion } from "@/hooks/sesion";
 import type { Rol } from "@/lib/tipos";
 import { Marca } from "./marca";
+import { PieContacto } from "./pie-contacto";
 import { Insignia } from "./ui";
 
 type Grupo = "Día a día" | "Negocio" | "Cómo va" | "Configuración";
@@ -161,6 +162,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </Link>
           )}
           {children}
+          <PieContacto demo={Boolean(yo?.es_demo)} className="mt-10 border-t border-borde pt-5" />
         </main>
       </div>
 

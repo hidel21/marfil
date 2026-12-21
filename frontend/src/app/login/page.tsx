@@ -7,6 +7,7 @@ import { LockKeyhole } from "lucide-react";
 import { FalloApi } from "@/lib/api";
 import { useSesion } from "@/hooks/sesion";
 import { Marca } from "@/components/marca";
+import { PieContacto } from "@/components/pie-contacto";
 import { Aviso, Boton, Campo, Input, Tarjeta, InputClave } from "@/components/ui";
 
 export default function Login() {
@@ -89,7 +90,7 @@ export default function Login() {
           </Link>
         </p>
         </Tarjeta>
-        <p className="mt-4 text-center text-xs text-texto-suave">Acceso privado · Hideldev Stock</p>
+        <PieContacto className="mt-5" />
       </div>
     </main>
   );

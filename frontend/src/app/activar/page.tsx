@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, FalloApi } from "@/lib/api";
 import { Aviso, Boton, Campo, Input, Tarjeta, InputClave } from "@/components/ui";
+import { PieContacto } from "@/components/pie-contacto";
 
 /**
  * Activación de cuenta.
@@ -46,7 +47,7 @@ export default function Activar() {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center p-6">
+    <main className="flex min-h-dvh flex-col items-center justify-center p-6">
       <Tarjeta className="w-full max-w-sm">
         <h1 className="text-lg font-semibold">Activa tu cuenta</h1>
         <p className="mt-1 mb-5 text-sm text-texto-suave">
@@ -116,6 +117,7 @@ export default function Activar() {
           </Link>
         </p>
       </Tarjeta>
+      <PieContacto className="mt-5" />
     </main>
   );
 }
