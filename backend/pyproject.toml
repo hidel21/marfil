@@ -1,7 +1,7 @@
 [project]
 name = "hideldev-stock-backend"
 version = "0.1.0"
-description = "API de Hideldev Stock: inventario con escáner, ventas, cobranza y caja"
+description = "API de Cuadra: inventario con escáner, ventas, cobranza y caja"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi==0.141.1",

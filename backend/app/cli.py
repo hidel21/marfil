@@ -287,7 +287,7 @@ def _inicializar_admin() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="app.cli", description="Administración de Hideldev Stock")
+    parser = argparse.ArgumentParser(prog="app.cli", description="Administración de Cuadra")
     sub = parser.add_subparsers(dest="comando", required=True)
 
     sub.add_parser("usuarios", help="listar usuarios y su estado")

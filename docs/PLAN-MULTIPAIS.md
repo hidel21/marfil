@@ -1,4 +1,4 @@
-# Plan técnico: Hideldev Stock multipaís
+# Plan técnico: Cuadra multipaís
 
 - Rama base: `hideldev-stock`, migración vigente `0018`.
 - Países: Venezuela, Argentina, Perú, Colombia y Chile.

@@ -2,7 +2,8 @@ import clsx from "clsx";
 import { useId } from "react";
 
 /**
- * La marca de Hideldev Stock: el isotipo de Hideldev y el nombre en Geist.
+ * La marca de Cuadra, por Hideldev: el isotipo de Hideldev, el nombre del producto en
+ * Geist y, debajo, la firma «por Hideldev».
  *
  * El logo es un componente y no una imagen porque el nombre se escribe con la fuente
  * ya cargada por la app: así se ve nítido a cualquier tamaño y no hay que mantener un
@@ -71,12 +72,12 @@ export function Marca({
     <span
       className={clsx("inline-flex items-center", horizontal ? "flex-row gap-2.5" : "flex-col gap-3", className)}
       role="img"
-      aria-label="Hideldev Stock"
+      aria-label="Cuadra, por Hideldev"
     >
       <Isotipo className={clsx(iso, "shrink-0")} />
       <span className={clsx("flex flex-col leading-none", !horizontal && "items-center")}>
-        <span className={clsx("font-semibold tracking-tight", nombre, estilo.nombre)}>Hideldev</span>
-        <span className={clsx("marca-espaciada mt-1 font-medium", producto, estilo.producto)}>Stock</span>
+        <span className={clsx("font-semibold tracking-tight", nombre, estilo.nombre)}>Cuadra</span>
+        <span className={clsx("marca-espaciada mt-1 font-medium", producto, estilo.producto)}>por Hideldev</span>
       </span>
     </span>
   );

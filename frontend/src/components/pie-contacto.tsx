@@ -17,7 +17,7 @@ export const CORREO = "hidelmartinez21@gmail.com";
 export function PieContacto({ className, demo = false }: { className?: string; demo?: boolean }) {
   return (
     <footer className={clsx("no-imprimir text-center text-xs text-texto-suave", className)}>
-      <p>Hideldev Stock · {demo ? "¿Lo quieres para tu negocio? Escríbenos" : "Soporte y ventas"}</p>
+      <p>Cuadra · {demo ? "¿Lo quieres para tu negocio? Escríbenos" : "Soporte y ventas"}</p>
       <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
         <a
           href={`https://www.instagram.com/${INSTAGRAM}/`}

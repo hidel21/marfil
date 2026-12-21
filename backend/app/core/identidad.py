@@ -12,7 +12,7 @@ casilla de nadie, y aun así pasa la validación de correos de la API.
 
 from __future__ import annotations
 
-NOMBRE_NEGOCIO = "Hideldev Stock"
+NOMBRE_NEGOCIO = "Cuadra"
 
 #: El titular del negocio. Es el único socio, y su cuenta es la única que crea la
 #: semilla. El nombre real lo pone `ADMIN_NOMBRE` en el primer arranque.

@@ -29,7 +29,7 @@ from app.jobs.scheduler import iniciar as iniciar_scheduler
 log = logging.getLogger("zafiro")
 
 DESCRIPCION = """
-API de Hideldev Stock: inventario, ventas, cobranza, caja y recordatorios.
+API de Cuadra: inventario, ventas, cobranza, caja y recordatorios.
 
 Dos cosas que conviene saber al integrar:
 
@@ -75,7 +75,7 @@ def crear_app() -> FastAPI:
     instalar_codificador_decimal()
     settings = obtener_settings()
     app = FastAPI(
-        title="Hideldev Stock",
+        title="Cuadra",
         version="1.0.0",
         description=DESCRIPCION,
         lifespan=ciclo_de_vida,

@@ -1,7 +1,10 @@
-# Hideldev Stock
+# Cuadra, por Hideldev
 
 Sistema de inventario y ventas para comercios, con **lectura de códigos QR y de barras**
 desde la cámara del teléfono o de la computadora, o con una lectora USB o Bluetooth.
+
+Se llamó «Hideldev Stock» hasta el 21/12/2026: por eso la rama, el servicio de Render,
+los nombres de paquete y las claves del navegador conservan `hideldev-stock`.
 
 Es la rama `hideldev-stock` del sistema Marfil, construida sobre la rama `zafiro`:
 hereda ventas al contado y a crédito, cobranza, caja, compras, gastos, finanzas y

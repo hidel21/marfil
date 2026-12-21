@@ -63,7 +63,7 @@ def exportar(entidad: str, db: SesionDb, actual: SoloAdmin):
         escritor.writeheader()
         escritor.writerows(dict(f) for f in filas)
     contenido = "\ufeff" + salida.getvalue()
-    nombre = f"hideldev-stock-{entidad}-{date.today().isoformat()}.csv"
+    nombre = f"cuadra-{entidad}-{date.today().isoformat()}.csv"
     return StreamingResponse(
         iter([contenido.encode("utf-8")]),
         media_type="text/csv; charset=utf-8",

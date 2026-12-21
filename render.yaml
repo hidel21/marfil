@@ -1,4 +1,4 @@
-# Hideldev Stock (demo) en Render: un solo servicio Docker (API + frontend estático)
+# Cuadra (demo) en Render: un solo servicio Docker (API + frontend estático)
 # contra su propia base de Neon. Se despliega desde la rama `hideldev-stock`.
 #
 # Las variables con `sync: false` se cargan a mano en el panel de Render al crear el

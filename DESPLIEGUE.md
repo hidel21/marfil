@@ -1,4 +1,4 @@
-# Despliegue de Hideldev Stock (demo)
+# Despliegue de Cuadra (demo)
 
 ```text
 Navegador ──HTTPS──> Render «hideldev-stock-demo» (Next estático + FastAPI) ──TLS──> Neon «hideldev-stock-demo»

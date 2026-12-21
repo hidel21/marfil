@@ -24,8 +24,8 @@ const mono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Hideldev Stock · Inventario y ventas",
-    template: "%s · Hideldev Stock",
+    default: "Cuadra · Inventario y ventas",
+    template: "%s · Cuadra",
   },
   description: "Inventario con lector de códigos QR y de barras, ventas, compras, caja y cobranza para tu negocio.",
 };

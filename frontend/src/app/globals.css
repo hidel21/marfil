@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  /* Hideldev Stock · paleta corporativa. Sale de la marca Hideldev (tinta #14151b,
+  /* Cuadra · paleta corporativa. Sale de la marca Hideldev (tinta #14151b,
      violeta #8b5cf6, turquesa #2dd4bf), bajada de saturación para uso diario:
      el violeta queda para la acción principal y el turquesa solo como acento. */
   --color-fondo: #f5f5f2; /* Gris cálido: descansa la vista sin parecer papel */

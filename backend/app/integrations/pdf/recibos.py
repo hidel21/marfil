@@ -30,7 +30,7 @@ def generar_recibo(datos: dict) -> bytes:
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 17)
     pdf.set_xy(12, 7)
-    pdf.cell(0, 9, "Hideldev Stock")
+    pdf.cell(0, 9, "Cuadra")
     pdf.set_char_spacing(1.5)
     pdf.set_text_color(45, 212, 191)
     pdf.set_font("Helvetica", "", 7.5)
@@ -70,7 +70,7 @@ def generar_recibo(datos: dict) -> bytes:
     pdf.multi_cell(
         0,
         5,
-        "Comprobante generado por Hideldev Stock. Los montos se conservan en "
+        "Comprobante generado por Cuadra. Los montos se conservan en "
         "el libro de pagos y no pueden editarse.",
     )
     return bytes(pdf.output())
