@@ -9,6 +9,7 @@
 import clsx from "clsx";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ArrowRight, Loader2, Lock, X } from "lucide-react";
 import { api, FalloApi } from "@/lib/api";
 import { useSesion } from "@/hooks/sesion";
@@ -199,7 +200,14 @@ export function FormularioRegistro({ ir, autoFoco = true }: { ir: string; autoFo
   );
 }
 
-/** El formulario como ventana encima del sitio. */
+/**
+ * El formulario como ventana encima del sitio.
+ *
+ * Va en un portal al `<body>`: la cabecera fija usa `backdrop-filter` al hacer scroll,
+ * y un `position: fixed` dentro de ella queda atrapado en sus 80 px de alto (la
+ * ventana no se veía al abrirla desde «Probar la demo» de arriba). Lo mismo pasaría
+ * dentro de cualquier sección con `transform`.
+ */
 export function DialogoRegistro({ ir, onCerrar }: { ir: string; onCerrar: () => void }) {
   useEffect(() => {
     const alPulsar = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
@@ -212,7 +220,7 @@ export function DialogoRegistro({ ir, onCerrar }: { ir: string; onCerrar: () => 
     };
   }, [onCerrar]);
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[#0f1015]/70 backdrop-blur-sm sm:items-center sm:p-6" onClick={onCerrar}>
       <div
         role="dialog"
@@ -231,6 +239,7 @@ export function DialogoRegistro({ ir, onCerrar }: { ir: string; onCerrar: () => 
         <p className="mb-5 mt-1 text-sm text-[#6b6e80]">Toma 20 segundos. Después entras directo, sin claves.</p>
         <FormularioRegistro ir={ir} />
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
