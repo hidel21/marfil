@@ -13,9 +13,36 @@ _scheduler: BackgroundScheduler | None = None
 def iniciar() -> BackgroundScheduler | None:
     global _scheduler
     settings = obtener_settings()
-    if not settings.jobs_habilitados or _scheduler is not None:
+    from app.demo import _demo_activada
+
+    demo = _demo_activada()
+    if not (settings.jobs_habilitados or demo) or _scheduler is not None:
         return _scheduler
     scheduler = BackgroundScheduler(timezone=settings.zona_horaria)
+    if demo:
+        # La demo se reconstruye cada madrugada si la app está despierta. Si está
+        # dormida (plan gratis), lo hace `preparar-demo` en el próximo arranque.
+        from app.demo import reiniciar_si_toca
+
+        scheduler.add_job(
+            reiniciar_si_toca,
+            "cron",
+            hour=4,
+            minute=0,
+            id="reiniciar_demo",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+            misfire_grace_time=3600,
+        )
+    if settings.jobs_habilitados:
+        _programar_operativos(scheduler)
+    scheduler.start()
+    _scheduler = scheduler
+    return scheduler
+
+
+def _programar_operativos(scheduler: BackgroundScheduler) -> None:
     scheduler.add_job(
         snapshot_tasa,
         "cron",
@@ -47,9 +74,6 @@ def iniciar() -> BackgroundScheduler | None:
         max_instances=1,
         coalesce=True,
     )
-    scheduler.start()
-    _scheduler = scheduler
-    return scheduler
 
 
 def detener() -> None:

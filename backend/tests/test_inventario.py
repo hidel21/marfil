@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -431,13 +432,60 @@ def test_sembrar_y_reiniciar_la_demo(base_demo, monkeypatch):
                 "FROM usuarios WHERE email = 'demo@hideldev.example')"
             )
         ).one()
+        descuadrados = c.execute(
+            text(
+                "SELECT count(*) FROM productos p WHERE p.stock <> "
+                "(SELECT sum(cantidad) FROM movimientos_stock m WHERE m.producto_id = p.id)"
+            )
+        ).scalar()
+        ventas, dias, pagadas, con_saldo, vencidas = c.execute(
+            text(
+                "SELECT count(*), count(DISTINCT fecha), "
+                "count(*) FILTER (WHERE saldo_usd = 0), count(*) FILTER (WHERE saldo_usd > 0), "
+                "count(*) FILTER (WHERE saldo_usd > 0 AND fecha_vencimiento < CURRENT_DATE) "
+                "FROM ventas"
+            )
+        ).one()
+        bajo_minimo = c.execute(
+            text(
+                "SELECT nombre FROM productos WHERE stock < stock_minimo AND nombre IN "
+                "('Jugo de naranja 1 L', 'Aceite vegetal 1 L', 'Lavaplatos líquido 750 ml')"
+            )
+        ).scalars().all()
+        cruzaron = c.execute(
+            text(
+                "SELECT count(*) FROM productos p WHERE p.stock < p.stock_minimo AND "
+                "EXISTS (SELECT 1 FROM venta_items i WHERE i.producto_id = p.id)"
+            )
+        ).scalar()
         stock_cafe = c.execute(
             text("SELECT stock FROM productos WHERE nombre = 'Café molido 500 g'")
+        ).scalar()
+        por_verificar, fondo = c.execute(
+            text(
+                "SELECT (SELECT count(*) FROM pagos p WHERE NOT EXISTS "
+                "(SELECT 1 FROM verificaciones_pago v WHERE v.pago_id = p.id)), "
+                "(SELECT sum(monto_usd) FROM movimientos_caja WHERE tipo = 'ajuste')"
+            )
+        ).one()
+        sembrada_el = c.execute(
+            text("SELECT valor FROM configuracion WHERE clave = 'demo_sembrada_el'")
         ).scalar()
     assert productos == len(demo.CATALOGO)
     assert codigos == len(demo.CATALOGO) - len(demo.SIN_CODIGO) + 3
     assert demo_ok is True
-    assert stock_cafe == 14
+    # Un mes de ventas de ejemplo, con el stock cuadrado contra el kárdex: unas pagadas,
+    # otras con saldo (y algunas ya vencidas, para que Cobranza tenga qué mostrar).
+    assert descuadrados == 0
+    assert ventas >= 40 and dias == demo.DIAS_DE_HISTORIA
+    assert pagadas > 0 and con_saldo > 0 and vencidas > 0
+    # Las alertas de stock siguen: los que empiezan bajo mínimo no se venden, y lo que
+    # se vende nunca baja del mínimo.
+    assert len(bajo_minimo) == 3 and cruzaron == 0
+    assert stock_cafe == 14  # el del catálogo es el de hoy, después del mes de ventas
+    assert por_verificar == demo.PAGOS_POR_VERIFICAR
+    assert fondo == Decimal(demo.FONDO_INICIAL_USD)
+    assert sembrada_el == demo.hoy_local().isoformat()
     assert demo.sembrar() == 0  # segunda vez: no duplica
 
     # Con un salto de línea al final (como lo deja un cuadro de texto) y en un arranque
@@ -460,6 +508,53 @@ def test_sembrar_y_reiniciar_la_demo(base_demo, monkeypatch):
     with base_demo.connect() as c:
         assert c.execute(text("SELECT max(stock_minimo) FROM productos")).scalar() < 999
         assert c.execute(text("SELECT count(*) FROM productos")).scalar() == len(demo.CATALOGO)
+        assert c.execute(text("SELECT count(*) FROM ventas")).scalar() == ventas
+
+
+def test_la_demo_se_reconstruye_al_cambiar_el_dia(base_demo, monkeypatch):
+    from app import demo
+    from app.cli import _inicializar_admin
+    from app.core.seguridad import hashear_password, verificar_y_actualizar
+
+    monkeypatch.setenv("DEMO", "true")
+    assert _inicializar_admin() == 0  # como el arranque, antes de preparar la demo
+    assert demo.preparar() == 0  # base nueva: siembra
+    with base_demo.begin() as c:
+        c.execute(text("UPDATE productos SET stock_minimo = 999"))
+        # La administración ya cambió su clave inicial: el reinicio no se la devuelve.
+        c.execute(
+            text(
+                "UPDATE usuarios SET password_hash = :h, debe_cambiar_password = FALSE "
+                "WHERE email = 'admin@hideldev.example'"
+            ),
+            {"h": hashear_password("la-clave-nueva-de-hidel")},
+        )
+    assert demo.le_toca_reiniciar() is False
+    assert demo.preparar() == 0  # mismo día: no borra nada
+    with base_demo.connect() as c:
+        assert c.execute(text("SELECT min(stock_minimo) FROM productos")).scalar() == 999
+
+    # Al día siguiente (o una demo sembrada antes de que existiera la fecha) toca.
+    with base_demo.begin() as c:
+        c.execute(text("DELETE FROM configuracion WHERE clave = 'demo_sembrada_el'"))
+    assert demo.le_toca_reiniciar() is True
+    demo.reiniciar_si_toca()  # el trabajo nocturno
+    assert demo.le_toca_reiniciar() is False
+    with base_demo.connect() as c:
+        assert c.execute(text("SELECT max(stock_minimo) FROM productos")).scalar() < 999
+        h, cambiar = c.execute(
+            text(
+                "SELECT password_hash, debe_cambiar_password FROM usuarios "
+                "WHERE email = 'admin@hideldev.example'"
+            )
+        ).one()
+    assert verificar_y_actualizar("la-clave-nueva-de-hidel", h)[0]
+    assert cambiar is False
+
+    # Sin DEMO, o en una base sin la marca, nunca toca.
+    monkeypatch.delenv("DEMO")
+    assert demo.le_toca_reiniciar() is False
+    assert demo.preparar() == 0
 
 
 def test_la_demo_no_toca_precios_tasas_ni_fusiona(cliente_api, token, token_demo):

@@ -17,7 +17,9 @@ from app.config import obtener_settings
 from app.db.base import Base
 
 config = context.config
-if config.config_file_name is not None:
+# Desde la app en marcha (el reinicio diario de la demo) no se toca el logging: fileConfig
+# apagaría los loggers de uvicorn.
+if config.config_file_name is not None and config.attributes.get("configurar_logging", True):
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata

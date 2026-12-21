@@ -2,6 +2,8 @@
 
     DEMO=true DEMO_EMAIL=... DEMO_PASSWORD=... python -m app.cli sembrar-demo
     DEMO=true python -m app.cli reiniciar-demo        (borra TODO y vuelve a sembrar)
+    DEMO=true python -m app.cli preparar-demo         (al arrancar: siembra, o reinicia
+                                                       si la demo es de otro día)
 
 Tres candados para que esto nunca toque un negocio real:
 
@@ -17,14 +19,23 @@ un producto real), dígito de control válido y fijos por posición en el catál
 mismo producto tiene el mismo código después de cada reinicio): se pueden imprimir
 desde «Etiquetas» y escanear como si fueran de fábrica. Algunos productos traen además
 un QR interno, y dos no traen código para mostrar cómo se les asigna uno.
+
+La demo trae además un mes de ventas fechadas hacia atrás desde el día en que se siembra
+(el panel no arranca en $0), y se reconstruye una vez al día: los visitantes la
+modifican, y las fechas tienen que seguir siendo recientes. El reinicio conserva la
+clave de la administración, si ya se cambió.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import random
 import sys
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 
@@ -33,6 +44,11 @@ from app.db.session import sesion_manual
 from app.services.codigos import canonizar
 
 CLAVE_MODO_DEMO = "modo_demo"
+#: El día (en la zona del negocio) en que se sembró: si ya es otro, toca reiniciar.
+CLAVE_SEMBRADA_EL = "demo_sembrada_el"
+DIAS_DE_HISTORIA = 30
+FONDO_INICIAL_USD = "300"
+PAGOS_POR_VERIFICAR = 3
 NOMBRE_DEMO = "Comercial Demo"
 
 
@@ -73,11 +89,14 @@ CATALOGO: tuple[tuple[str, str, str, int, int, str | None], ...] = (
 SIN_CODIGO = {"Resma carta 500 hojas", "Marcador permanente"}
 
 CLIENTES = (
+    ("Cliente de mostrador", "Ventas al contado sin datos del cliente"),
     ("Bodega La Esquina", "Cliente mayorista de muestra"),
     ("María Fernanda Ruiz", None),
     ("Carlos Gómez", None),
     ("Inversiones Delta", "Compra al mayor cada quincena"),
 )
+MOSTRADOR = CLIENTES[0][0]
+MAYORISTAS = {"Bodega La Esquina", "Inversiones Delta"}
 
 
 def _demo_activada() -> bool:
@@ -97,6 +116,12 @@ def abierta_a_visitas(s) -> bool:
         text("SELECT valor FROM configuracion WHERE clave = :k"), {"k": CLAVE_MODO_DEMO}
     ).scalar()
     return marca is True
+
+
+def hoy_local() -> date:
+    from app.config import obtener_settings
+
+    return datetime.now(ZoneInfo(obtener_settings().zona_horaria)).date()
 
 
 def _configurar(s, clave: str, valor, descripcion: str | None = None) -> None:
@@ -162,6 +187,9 @@ def sembrar() -> int:
             {"e": email, "h": hashear_password(password)},
         ).scalar_one()
 
+        hoy = hoy_local()
+        plan = _planificar_ventas(hoy)
+        vendido = _vendido(plan)
         for numero, (nombre, categoria, costo, stock, minimo, qr) in enumerate(CATALOGO, 1):
             producto_id = s.execute(
                 text(
@@ -187,8 +215,13 @@ def sembrar() -> int:
                         "codigo_canonico, simbologia, creado_por_usuario_id) "
                         "VALUES (:p, :l, :c, :s, :u)"
                     ),
-                    {"p": producto_id, "l": c.leido, "c": c.canonico, "s": simbologia,
-                     "u": demo_id},
+                    {
+                        "p": producto_id,
+                        "l": c.leido,
+                        "c": c.canonico,
+                        "s": simbologia,
+                        "u": demo_id,
+                    },
                 )
             s.execute(
                 text(
@@ -196,7 +229,7 @@ def sembrar() -> int:
                     "saldo_despues, referencia_tabla, usuario_id, notas) "
                     "VALUES (:p, 'carga_inicial', :c, :c, 'demo', :u, 'Inventario inicial')"
                 ),
-                {"p": producto_id, "c": stock, "u": demo_id},
+                {"p": producto_id, "c": stock + vendido.get(nombre, 0), "u": demo_id},
             )
 
         for nombre, notas in CLIENTES:
@@ -207,6 +240,8 @@ def sembrar() -> int:
                 ),
                 {"n": nombre, "notas": notas, "u": demo_id},
             )
+
+        ventas, pagos = _registrar_ventas(s, demo_id, plan)
 
         _configurar(s, "nombre_negocio", NOMBRE_DEMO)
         # Datos de cobro ficticios: sin ellos la app muestra el aviso «faltan datos de
@@ -228,8 +263,221 @@ def sembrar() -> int:
             True,
             "Instalación de demostración: habilita `reiniciar-demo`. Nunca en un negocio real.",
         )
-    print(f"Demo sembrada: {len(CATALOGO)} productos, {len(CLIENTES)} clientes, cuenta {email}.")
+        _configurar(s, CLAVE_SEMBRADA_EL, hoy.isoformat(), "Día en que se sembró la demo.")
+    print(
+        f"Demo sembrada: {len(CATALOGO)} productos, {len(CLIENTES)} clientes, "
+        f"{ventas} ventas y {pagos} pagos de ejemplo, cuenta {email}."
+    )
     return 0
+
+
+@dataclass
+class _VentaPlaneada:
+    fecha: date
+    cliente: str
+    lineas: list[tuple[str, int]]  # (producto, cantidad)
+    abono: Decimal | None  # fracción del total que se paga ese día; None = a crédito
+    canal: str
+
+
+def _planificar_ventas(hoy: date) -> list[_VentaPlaneada]:
+    """Un mes de ventas de ejemplo, sin tocar la base: siempre las mismas, fechadas desde hoy.
+
+    No se venden los productos que empiezan bajo su mínimo, para que la alerta de stock
+    se vea. El stock de `CATALOGO` es el que queda **después** de este mes: la carga
+    inicial le suma lo vendido.
+    """
+    rng = random.Random(2026)
+    vendibles = [nombre for nombre, _, _, stock, minimo, _ in CATALOGO if stock >= minimo]
+    canales = ("efectivo_usd", "efectivo_usd", "zelle", "binance")
+    plan = []
+    for atras in range(DIAS_DE_HISTORIA - 1, -1, -1):
+        fecha = hoy - timedelta(days=atras)
+        for _ in range(rng.choice((2, 2, 3, 3, 4))):
+            cliente = rng.choices([c[0] for c in CLIENTES], weights=(6, 2, 2, 2, 1))[0]
+            mayorista = cliente in MAYORISTAS
+            lineas = [
+                (nombre, rng.randint(3, 6) if mayorista else rng.randint(1, 3))
+                for nombre in rng.sample(vendibles, k=rng.randint(1, 3))
+            ]
+            suerte = rng.random()
+            if cliente == MOSTRADOR or suerte < 0.5:
+                abono = Decimal(1)  # pagó todo al momento
+            elif suerte < 0.8:
+                abono = Decimal(rng.choice(("0.3", "0.5", "0.6")))
+            else:
+                abono = None
+            plan.append(_VentaPlaneada(fecha, cliente, lineas, abono, rng.choice(canales)))
+    return plan
+
+
+def _vendido(plan: list[_VentaPlaneada]) -> dict[str, int]:
+    total: dict[str, int] = {}
+    for venta in plan:
+        for nombre, cantidad in venta.lineas:
+            total[nombre] = total.get(nombre, 0) + cantidad
+    return total
+
+
+def _registrar_ventas(s, demo_id: int, plan: list[_VentaPlaneada]) -> tuple[int, int]:
+    """Registra el plan por los mismos servicios que usa la app.
+
+    Así el stock, los saldos, las cuotas y la auditoría quedan cuadrados igual que con
+    una venta de verdad. Se cobra solo en divisa (efectivo, Zelle, Binance): un pago en
+    bolívares necesita la tasa del BCV de ese día, y la demo no inventa tasas oficiales.
+    Las ventas a crédito más viejas aparecen vencidas en Cobranza.
+    """
+    from app.db.session import fijar_contexto
+    from app.models.enums import CanalPago, Moneda, NivelPrecio
+    from app.services import caja as caja_svc
+    from app.services import pagos as pagos_svc
+    from app.services import ventas as ventas_svc
+    from app.services import verificacion as verificacion_svc
+    from app.services.precios import precio_politica
+
+    # Como la API: los triggers de convivencia con la app vieja se apartan, y la
+    # auditoría anota a la cuenta demo como autora.
+    fijar_contexto(s, usuario_id=demo_id, escritor="api")
+    clientes = dict(s.execute(text("SELECT nombre, id FROM clientes")).all())
+    productos = dict(s.execute(text("SELECT nombre, id FROM productos")).all())
+
+    pagos = 0
+    for venta in plan:
+        lineas = []
+        for nombre, cantidad in venta.lineas:
+            precio = precio_politica(
+                s,
+                productos[nombre],
+                moneda_cotizacion=Moneda.USD,
+                nivel=NivelPrecio.PUBLICO,
+                en_fecha=venta.fecha,
+            ).precio_usd
+            lineas.append(
+                ventas_svc.LineaEntrada(
+                    producto_id=productos[nombre], cantidad=cantidad, precio_unitario_usd=precio
+                )
+            )
+        venta_id = ventas_svc.crear(
+            s,
+            ventas_svc.VentaEntrada(
+                cliente_id=clientes[venta.cliente],
+                vendedor_usuario_id=demo_id,
+                fecha=venta.fecha,
+                moneda_cotizacion=Moneda.USD,
+                lineas=lineas,
+            ),
+            usuario_id=demo_id,
+            es_admin=True,
+        )
+        if venta.abono is None:
+            continue
+        total = s.execute(
+            text("SELECT total_usd FROM ventas WHERE id = :i"), {"i": venta_id}
+        ).scalar_one()
+        pagos_svc.registrar(
+            s,
+            venta_id=venta_id,
+            fecha=venta.fecha,
+            canal=CanalPago(venta.canal),
+            monto_moneda=(total * venta.abono).quantize(Decimal("0.01")),
+            notas="Venta de ejemplo de la demo.",
+            usuario_id=demo_id,
+        )
+        pagos += 1
+
+    # Todas se guardaron en el mismo instante: sin una hora propia, «Últimas ventas»
+    # las ordenaría al azar. Cada una queda a una hora de su día, en la zona del negocio.
+    from app.config import obtener_settings
+
+    s.execute(
+        text(
+            "UPDATE ventas SET created_at = (fecha + time '09:00' "
+            "+ (row_number * interval '47 minutes')) AT TIME ZONE :tz "
+            "FROM (SELECT id AS vid, row_number() OVER (PARTITION BY fecha ORDER BY id) "
+            "FROM ventas) n WHERE n.vid = ventas.id"
+        ),
+        {"tz": obtener_settings().zona_horaria},
+    )
+
+    # La caja abre con un fondo (si no, la guía inicial pide anotarlo) y los cobros ya
+    # están verificados contra el banco, menos los últimos: para que «Pagos por
+    # verificar» se pueda probar sin que el menú amanezca con decenas de avisos.
+    caja_svc.registrar(
+        s,
+        fecha=plan[0].fecha,
+        tipo="ajuste",
+        sentido="entrada",
+        monto_usd=Decimal(FONDO_INICIAL_USD),
+        concepto="Fondo con el que abrió la caja",
+        usuario_id=demo_id,
+    )
+    verificados = (
+        s.execute(
+            text("SELECT id FROM pagos ORDER BY fecha DESC, id DESC OFFSET :n"),
+            {"n": PAGOS_POR_VERIFICAR},
+        )
+        .scalars()
+        .all()
+    )
+    verificacion_svc.confirmar(
+        s, pago_ids=list(verificados), usuario_id=demo_id, nota="Verificado (demo)."
+    )
+    return len(plan), pagos
+
+
+def _sembrada_el(s) -> date | None:
+    valor = s.execute(
+        text("SELECT valor FROM configuracion WHERE clave = :k"), {"k": CLAVE_SEMBRADA_EL}
+    ).scalar()
+    try:
+        return date.fromisoformat(valor) if isinstance(valor, str) else None
+    except ValueError:
+        return None
+
+
+def le_toca_reiniciar() -> bool:
+    """¿Es una demo (las dos llaves) sembrada otro día que hoy?
+
+    Una demo sembrada antes de que existiera la fecha también cuenta como vieja: el
+    primer arranque con esta versión la reconstruye, ya con las ventas de ejemplo.
+    """
+    with sesion_manual() as s:
+        if not abierta_a_visitas(s):
+            return False
+        return _sembrada_el(s) != hoy_local()
+
+
+def preparar() -> int:
+    """El paso del arranque: reinicia la demo si es de otro día; si no, `sembrar`."""
+    if not _demo_activada():
+        print("DEMO no está activado: no se prepara nada.")
+        return 0
+    if le_toca_reiniciar():
+        print("La demo es de otro día: se reconstruye.")
+        return reiniciar()
+    return sembrar()
+
+
+def reiniciar_si_toca() -> None:
+    """El trabajo nocturno, mientras la app está despierta. No hace nada si no toca.
+
+    Después suelta el pool de conexiones: las que quedaron abiertas conocían el
+    esquema anterior (sus tipos y sentencias preparadas apuntan a objetos borrados).
+    """
+    import logging
+
+    from app.db.session import obtener_engine
+
+    log = logging.getLogger(__name__)
+    try:
+        if not le_toca_reiniciar():
+            return
+        codigo = reiniciar()
+        log.info("Reinicio diario de la demo: código %s", codigo)
+    except Exception:
+        log.exception("Falló el reinicio diario de la demo")
+    finally:
+        obtener_engine().dispose()
 
 
 def reiniciar() -> int:
@@ -251,19 +499,28 @@ def reiniciar() -> int:
         marca = s.execute(
             text(
                 "SELECT valor FROM configuracion WHERE clave = :k"
-                if s.execute(text("SELECT to_regclass('public.configuracion') IS NOT NULL"))
-                .scalar()
+                if s.execute(
+                    text("SELECT to_regclass('public.configuracion') IS NOT NULL")
+                ).scalar()
                 else "SELECT NULL"
             ),
             {"k": CLAVE_MODO_DEMO},
         ).scalar()
         if marca is not True:
             print(
-                "Esta base no tiene la marca de demo (configuracion.modo_demo): "
-                "no se borra.",
+                "Esta base no tiene la marca de demo (configuracion.modo_demo): no se borra.",
                 file=sys.stderr,
             )
             return 1
+        # La clave de la administración sobrevive al reinicio: si ya se cambió la
+        # inicial, el reinicio diario no la devuelve a la del entorno.
+        admin = s.execute(
+            text(
+                "SELECT password_hash, debe_cambiar_password FROM usuarios "
+                "WHERE lower(email) = :e AND rol = 'admin' AND NOT es_demo"
+            ),
+            {"e": os.getenv("ADMIN_EMAIL", "").strip().lower()},
+        ).one_or_none()
         s.execute(text("DROP SCHEMA public CASCADE"))
         s.execute(text("CREATE SCHEMA public"))
 
@@ -274,10 +531,25 @@ def reiniciar() -> int:
     from alembic import command
 
     ini = Path(__file__).resolve().parents[1] / "alembic.ini"
-    command.upgrade(Config(str(ini)), "head")
+    cfg = Config(str(ini))
+    cfg.attributes["configurar_logging"] = False
+    command.upgrade(cfg, "head")
 
     from app.cli import _inicializar_admin
 
     if _inicializar_admin() != 0:
         return 1
+    if admin is not None:
+        with sesion_manual() as s:
+            s.execute(
+                text(
+                    "UPDATE usuarios SET password_hash = :h, debe_cambiar_password = :d "
+                    "WHERE lower(email) = :e AND rol = 'admin' AND NOT es_demo"
+                ),
+                {
+                    "h": admin.password_hash,
+                    "d": admin.debe_cambiar_password,
+                    "e": os.getenv("ADMIN_EMAIL", "").strip().lower(),
+                },
+            )
     return sembrar()

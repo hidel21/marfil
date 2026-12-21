@@ -7,6 +7,7 @@
     python -m app.cli estado
     DEMO=true python -m app.cli sembrar-demo
     DEMO=true python -m app.cli reiniciar-demo
+    DEMO=true python -m app.cli preparar-demo
 
 Sin dependencias de CLI extra: argparse alcanza para cinco comandos y evita sumar
 una libreria al despliegue.
@@ -297,6 +298,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser(
         "reiniciar-demo", help="con DEMO=true y base marcada como demo: borra todo y re-siembra"
     )
+    sub.add_parser(
+        "preparar-demo", help="con DEMO=true, al arrancar: siembra, o reinicia si es de otro día"
+    )
 
     p_pass = sub.add_parser("establecer-password", help="fijar la contraseña de un usuario")
     p_pass.add_argument("email")
@@ -328,6 +332,10 @@ def main(argv: list[str] | None = None) -> int:
         from app import demo
 
         return demo.reiniciar()
+    if args.comando == "preparar-demo":
+        from app import demo
+
+        return demo.preparar()
     if args.comando == "establecer-password":
         return _establecer_password(args.email, args.password)
     if args.comando == "crear-usuario":

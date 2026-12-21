@@ -10,10 +10,11 @@ Se despliega desde la rama `hideldev-stock`. Al arrancar, el contenedor:
    tablas, la cuenta de administración bloqueada y la configuración inicial;
 2. activa una sola vez la cuenta de administración con `ADMIN_EMAIL`, `ADMIN_NOMBRE`
    y `ADMIN_INITIAL_PASSWORD` (`python -m app.cli inicializar-admin`);
-3. con `DEMO=true`, siembra una sola vez el negocio ficticio «Comercial Demo» (24
-   productos con sus códigos, 4 clientes) y la cuenta demo `DEMO_EMAIL` /
-   `DEMO_PASSWORD` (`python -m app.cli sembrar-demo`). Se niega si la base ya tiene
-   productos o ventas;
+3. con `DEMO=true`, prepara la demo (`python -m app.cli preparar-demo`): la primera
+   vez siembra el negocio ficticio «Comercial Demo» (24 productos con sus códigos, 5
+   clientes, un mes de ventas y cobros de ejemplo) y la cuenta demo `DEMO_EMAIL` /
+   `DEMO_PASSWORD`. Se niega si la base ya tiene productos o ventas. Si la demo es de
+   otro día, la reconstruye (ver «Reinicio diario»);
 4. levanta la app.
 
 > **Lo más importante:** el `DATABASE_URL` tiene que ser el del proyecto de Neon **de
@@ -72,6 +73,19 @@ python -m app.cli reiniciar-demo
 
 Solo funciona si la base tiene la marca `configuracion.modo_demo`, que pone
 `sembrar-demo`: una base real nunca la tiene, así que no se puede borrar por error.
+
+**Reinicio diario.** Los visitantes modifican la demo y sus ventas de ejemplo están
+fechadas hacia atrás desde el día en que se sembró, así que se reconstruye sola una vez
+al día (la fecha queda en `configuracion.demo_sembrada_el`):
+
+- al arrancar, si la demo es de otro día (en Render Free el servicio se duerme sin
+  visitas, así que casi siempre ocurre aquí);
+- a las 4:00 (`ZONA_HORARIA`), si la app está despierta. Es un trabajo propio de la
+  demo: no depende de `JOBS_HABILITADOS`.
+
+El reinicio conserva la clave de la cuenta de administración si ya se cambió la
+inicial. Necesita `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD` y `DEMO_PASSWORD` en el
+entorno: si falta alguna, no borra nada y la demo sigue como estaba.
 
 ## Hacia un SaaS con cobro mensual
 
