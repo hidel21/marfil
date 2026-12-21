@@ -73,7 +73,7 @@ CATALOGO: tuple[tuple[str, str, str, int, int, str | None], ...] = (
     ("Atún en lata 170 g", "Abarrotes", "1.30", 32, 12, None),
     ("Galletas de soda", "Abarrotes", "0.60", 40, 15, None),
     ("Detergente en polvo 1 kg", "Limpieza", "2.40", 18, 6, None),
-    ("Lavaplatos líquido 750 ml", "Limpieza", "1.60", 3, 6, None),
+    ("Lavaplatos líquido 750 ml", "Limpieza", "1.60", 2, 6, None),
     ("Cloro 1 L", "Limpieza", "0.80", 22, 8, None),
     ("Papel higiénico x 4", "Limpieza", "1.90", 27, 10, "HS-PAPEL-4"),
     ("Jabón de tocador", "Cuidado personal", "0.55", 50, 15, None),
@@ -513,7 +513,15 @@ def reiniciar() -> int:
             )
             return 1
         # La clave de la administración sobrevive al reinicio: si ya se cambió la
-        # inicial, el reinicio diario no la devuelve a la del entorno.
+        # inicial, el reinicio diario no la devuelve a la del entorno. Se activa la
+        # cuenta directamente con ella (ver `_inicializar_admin`), sin un momento en que
+        # la inicial vuelva a servir.
+        #
+        # Riesgo aceptado: el reinicio no es atómico (el esquema se borra y después se
+        # migra y se siembra). Una petición que llegue en medio falla, y si algo se cae
+        # a la mitad la base queda sin la marca de demo hasta el próximo arranque, que
+        # la vuelve a sembrar sola. En ese caso la clave de la administración vuelve a
+        # ser la inicial, con cambio obligatorio.
         admin = s.execute(
             text(
                 "SELECT password_hash, debe_cambiar_password FROM usuarios "
@@ -537,19 +545,12 @@ def reiniciar() -> int:
 
     from app.cli import _inicializar_admin
 
-    if _inicializar_admin() != 0:
+    if (
+        _inicializar_admin(
+            password_hash=admin.password_hash, debe_cambiar_password=admin.debe_cambiar_password
+        )
+        if admin is not None
+        else _inicializar_admin()
+    ) != 0:
         return 1
-    if admin is not None:
-        with sesion_manual() as s:
-            s.execute(
-                text(
-                    "UPDATE usuarios SET password_hash = :h, debe_cambiar_password = :d "
-                    "WHERE lower(email) = :e AND rol = 'admin' AND NOT es_demo"
-                ),
-                {
-                    "h": admin.password_hash,
-                    "d": admin.debe_cambiar_password,
-                    "e": os.getenv("ADMIN_EMAIL", "").strip().lower(),
-                },
-            )
     return sembrar()

@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Monto } from "@/lib/dinero";
 import type {
+  Interesado,
+  ListaInteresados,
   Cliente,
   ClienteEnCobranza,
   Compra,
@@ -756,5 +758,24 @@ export function useAjustarStock() {
       qc.invalidateQueries({ queryKey: ["productos"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
     },
+  });
+}
+
+/** Quién se registró para probar la demo. Solo la administración de verdad. */
+export function useInteresados(buscar: string, enabled = true) {
+  return useQuery({
+    queryKey: ["interesados", buscar],
+    queryFn: () => api.get<ListaInteresados>("/interesados", { buscar }),
+    enabled,
+    staleTime: MINUTO,
+  });
+}
+
+export function useActualizarInteresado() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...cambio }: { id: number; bloqueado?: boolean; notas?: string }) =>
+      api.put<Interesado>(`/interesados/${id}`, cambio),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["interesados"] }),
   });
 }

@@ -412,3 +412,38 @@ export type ResumenCaja = {
   movimientos: MovimientoCaja[];
   truncado: boolean;
 };
+
+/** El registro que abre la demo (queda en «Interesados»). */
+export type RegistroDemo = {
+  nombre: string;
+  correo: string;
+  whatsapp: string;
+  negocio: string;
+  tipo_negocio: string;
+  pais: string;
+  acepta_contacto: boolean;
+  origen?: string | null;
+  /** Campo trampa: el formulario lo esconde; una persona nunca lo llena. */
+  sitio_web?: string;
+};
+
+export type Interesado = {
+  id: number;
+  creado_at: string;
+  nombre: string;
+  correo: string;
+  whatsapp: string;
+  negocio: string;
+  tipo_negocio: string;
+  pais: string;
+  entradas: number;
+  ultima_entrada_at: string | null;
+  bloqueado: boolean;
+  origen: string | null;
+  notas: string | null;
+};
+
+export type ListaInteresados = {
+  resumen: { total: number; semana: number; hoy: number; volvieron: number };
+  interesados: Interesado[];
+};

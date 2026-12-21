@@ -87,6 +87,22 @@ El reinicio conserva la clave de la cuenta de administración si ya se cambió l
 inicial. Necesita `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD` y `DEMO_PASSWORD` en el
 entorno: si falta alguna, no borra nada y la demo sigue como estaba.
 
+**Registro para entrar e «Interesados».** Para abrir la demo, el visitante deja
+nombre, correo, WhatsApp, negocio, tipo de negocio y país, y acepta que lo contacten.
+Su navegador recibe una ficha y las próximas visitas entran directo. La administración
+(nunca la cuenta demo) los ve en **Interesados**: cuándo se registró, por dónde llegó
+(`/demo?utm_source=instagram` queda como origen), cuántas veces entró, y puede
+bloquear a alguien (le corta también la sesión abierta) o exportar un CSV.
+
+- Viven en el esquema `captacion` de la base de la demo, que el reinicio diario no
+  borra (migración 0019).
+- Un registro con un correo que ya existe no cambia los datos de esa persona: el
+  correo no se verifica.
+- Límites: 5 registros válidos cada 10 minutos por IP y 60 en total; los formularios
+  inválidos no gastan cupo. La IP sale del primer valor de `X-Forwarded-For`, que se
+  puede falsear: el techo global es el que manda.
+- Para ver Interesados, la administración tiene que haber cambiado la clave inicial.
+
 ## Hacia un SaaS con cobro mensual
 
 Recomendación (revisada con Astra): **una base por cliente**, no una base compartida.

@@ -7,24 +7,28 @@ memoria del frontend, con 30 minutos de vida.
 
 from __future__ import annotations
 
+import uuid
 from typing import Annotated
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Cookie, Request, Response
 
 from app.api.deps import FueraDeDemo, SesionDb, Usuario
-from app.api.errors import DemoNoDisponible, ErrorNegocio
+from app.api.errors import DemasiadosIntentos, DemoNoDisponible, ErrorNegocio
 from app.config import obtener_settings
 from app.core.red import ip_valida
 from app.demo import abierta_a_visitas
 from app.schemas.auth import (
     CambiarPasswordEntrada,
+    DemoEntrada,
     DemoSalida,
+    DemoSesionSalida,
     LoginEntrada,
     SesionSalida,
     YoSalida,
 )
 from app.services import auth as svc
+from app.services import captacion
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -68,35 +72,89 @@ def login(datos: LoginEntrada, request: Request, respuesta: Response, db: Sesion
 @router.get("/demo", response_model=DemoSalida)
 def demo_disponible(db: SesionDb):
     """Para el sitio: ¿mostrar «Probar la demo» o llevar directo al sistema?"""
-    return DemoSalida(disponible=abierta_a_visitas(db) and svc.cuenta_demo(db) is not None)
+    disponible = abierta_a_visitas(db) and svc.cuenta_demo(db) is not None
+    if not disponible:
+        return DemoSalida(disponible=False)
+    return DemoSalida(
+        disponible=True,
+        tipos_negocio=list(captacion.TIPOS_NEGOCIO),
+        paises=list(captacion.PAISES),
+    )
 
 
-@router.post("/demo", response_model=SesionSalida)
-def entrar_demo(request: Request, respuesta: Response, db: SesionDb):
-    """Entra a la cuenta demo con un clic. Solo en una instalación de demostración.
+# Por IP: frena un bucle sin molestar a una persona. Global: si alguien reparte las
+# IPs (o falsea la cabecera del proxy), igual hay un techo.
+_REGISTROS_POR_IP = captacion.LimiteIntentos(maximo=5, segundos=600)
+_REGISTROS_TOTALES = captacion.LimiteIntentos(maximo=60, segundos=600)
+_FICHAS_POR_IP = captacion.LimiteIntentos(maximo=30, segundos=600)
 
-    Se rechaza un POST que llegue desde otro sitio (`Origin` distinto del propio): un
-    formulario ajeno podría si no cambiarle la sesión al visitante por la demo.
+
+def _ip_visitante(request: Request) -> str | None:
+    """La IP del visitante. Detrás del proxy de Render llega en X-Forwarded-For.
+
+    Es el primer valor, que el cliente puede falsear: el límite por IP frena un bucle
+    descuidado, no a quien se esmera. El techo de verdad es el global.
+    """
+    return ip_valida(request.headers.get("x-forwarded-for")) or ip_valida(
+        request.client.host if request.client else None
+    )
+
+
+@router.post("/demo", response_model=DemoSesionSalida)
+def entrar_demo(datos: DemoEntrada, request: Request, respuesta: Response, db: SesionDb):
+    """Entra a la cuenta demo. Solo en una instalación de demostración.
+
+    La primera vez pide el registro (queda en «Interesados»); después basta la ficha que
+    se le devolvió al navegador. Se rechaza un POST que llegue desde otro sitio
+    (`Origin` distinto del propio): un formulario ajeno podría si no cambiarle la sesión
+    al visitante por la demo.
     """
     origen = request.headers.get("origin")
     if origen and urlsplit(origen).netloc != request.headers.get("host"):
         raise ErrorNegocio("ORIGEN_NO_PERMITIDO", "Solicitud desde otro sitio.")
     if not abierta_a_visitas(db):
         raise DemoNoDisponible()
-    sesion = svc.login_demo(
-        db,
-        ip=ip_valida(request.client.host if request.client else None),
-        user_agent=request.headers.get("user-agent"),
-    )
+    ip = _ip_visitante(request)
+    ua = request.headers.get("user-agent")
+    ficha = None
+    if datos.ficha:
+        if not _FICHAS_POR_IP.permitir(ip or "?"):
+            raise DemasiadosIntentos()
+        prospecto_id = captacion.entrar_con_ficha(db, datos.ficha)
+    else:
+        if datos.sitio_web:
+            # Un bot llenó el campo escondido: no se le abre nada ni se guarda nada.
+            raise ErrorNegocio("REGISTRO_RECHAZADO", "No pudimos procesar el registro.")
+        registro = captacion.Registro(
+            nombre=datos.nombre or "",
+            correo=datos.correo or "",
+            whatsapp=datos.whatsapp or "",
+            negocio=datos.negocio or "",
+            tipo_negocio=datos.tipo_negocio or "",
+            pais=datos.pais or "",
+            acepta_contacto=datos.acepta_contacto,
+            origen=datos.origen,
+        )
+        # Primero se valida: un formulario incompleto no gasta el cupo de nadie. El
+        # global cuenta solo registros válidos, para que un bucle de basura no deje
+        # afuera a las personas reales.
+        captacion.normalizar(registro)
+        if not (_REGISTROS_POR_IP.permitir(ip or "?") and _REGISTROS_TOTALES.permitir("*")):
+            raise DemasiadosIntentos()
+        prospecto_id, ficha = captacion.registrar(db, registro, ip=ip, user_agent=ua)
+    familia = uuid.uuid4()
+    sesion = svc.login_demo(db, ip=ip, user_agent=ua, familia_id=familia)
+    captacion.vincular_sesion(db, familia, prospecto_id)
     db.commit()
     _poner_cookie(respuesta, sesion.refresh_token)
-    return SesionSalida(
+    return DemoSesionSalida(
         access_token=sesion.access_token,
         expira_en_segundos=sesion.expira_en_segundos,
         usuario_id=sesion.usuario_id,
         nombre=sesion.nombre,
         rol=sesion.rol,
         debe_cambiar_password=sesion.debe_cambiar_password,
+        ficha=ficha,
     )
 
 

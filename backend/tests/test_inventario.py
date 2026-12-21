@@ -446,12 +446,16 @@ def test_sembrar_y_reiniciar_la_demo(base_demo, monkeypatch):
                 "FROM ventas"
             )
         ).one()
-        bajo_minimo = c.execute(
-            text(
-                "SELECT nombre FROM productos WHERE stock < stock_minimo AND nombre IN "
-                "('Jugo de naranja 1 L', 'Aceite vegetal 1 L', 'Lavaplatos líquido 750 ml')"
+        bajo_minimo = (
+            c.execute(
+                text(
+                    "SELECT nombre FROM productos WHERE stock < stock_minimo AND nombre IN "
+                    "('Jugo de naranja 1 L', 'Aceite vegetal 1 L', 'Lavaplatos líquido 750 ml')"
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         cruzaron = c.execute(
             text(
                 "SELECT count(*) FROM productos p WHERE p.stock < p.stock_minimo AND "
@@ -537,6 +541,13 @@ def test_la_demo_se_reconstruye_al_cambiar_el_dia(base_demo, monkeypatch):
     # Al día siguiente (o una demo sembrada antes de que existiera la fecha) toca.
     with base_demo.begin() as c:
         c.execute(text("DELETE FROM configuracion WHERE clave = 'demo_sembrada_el'"))
+        c.execute(
+            text(
+                "INSERT INTO captacion.prospectos (nombre, correo, whatsapp, negocio, "
+                "tipo_negocio, pais, acepta_contacto) VALUES ('Ana', 'ana@ejemplo.com', "
+                "'+584141234567', 'Bodega', 'Otro', 'Venezuela', TRUE)"
+            )
+        )
     assert demo.le_toca_reiniciar() is True
     demo.reiniciar_si_toca()  # el trabajo nocturno
     assert demo.le_toca_reiniciar() is False
@@ -550,6 +561,9 @@ def test_la_demo_se_reconstruye_al_cambiar_el_dia(base_demo, monkeypatch):
         ).one()
     assert verificar_y_actualizar("la-clave-nueva-de-hidel", h)[0]
     assert cambiar is False
+    # Los interesados sobreviven al reinicio: viven fuera del esquema que se borra.
+    with base_demo.connect() as c:
+        assert c.execute(text("SELECT count(*) FROM captacion.prospectos")).scalar() == 1
 
     # Sin DEMO, o en una base sin la marca, nunca toca.
     monkeypatch.delenv("DEMO")
@@ -564,8 +578,12 @@ def test_la_demo_no_toca_precios_tasas_ni_fusiona(cliente_api, token, token_demo
         cliente_api.post(
             "/api/v1/ajustes/politica",
             headers=token_demo,
-            json={"clave": "GANANCIA_DIVISA", "valor": "-1", "desde": "2026-12-01",
-                  "motivo": "sabotaje"},
+            json={
+                "clave": "GANANCIA_DIVISA",
+                "valor": "-1",
+                "desde": "2026-12-01",
+                "motivo": "sabotaje",
+            },
         ),
         cliente_api.post(
             "/api/v1/ajustes/tasas",
@@ -583,6 +601,29 @@ def test_la_demo_no_toca_precios_tasas_ni_fusiona(cliente_api, token, token_demo
 
 
 # ------------------------------------------------- «Probar la demo» desde el sitio
+def _registro(**cambios) -> dict:
+    datos = {
+        "nombre": "Ana Pérez",
+        "correo": f"ana-{uuid4().hex[:8]}@ejemplo.com",
+        "whatsapp": "+58 414-123 4567",
+        "negocio": "Bodega Ana",
+        "tipo_negocio": "Bodega o abasto",
+        "pais": "Venezuela",
+        "acepta_contacto": True,
+    }
+    return {**datos, **cambios}
+
+
+@pytest.fixture(autouse=True)
+def _limites_limpios():
+    """El límite de intentos vive en memoria: cada test empieza sin intentos previos."""
+    from app.api.v1 import auth
+
+    for limite in (auth._REGISTROS_POR_IP, auth._REGISTROS_TOTALES, auth._FICHAS_POR_IP):
+        limite._marcas.clear()
+    yield
+
+
 def _marca_demo(engine_api, poner: bool) -> None:
     with engine_api.begin() as c:
         if poner:
@@ -601,13 +642,13 @@ def test_probar_la_demo_exige_las_dos_llaves(cliente_api, engine_api, token_demo
     try:
         monkeypatch.delenv("DEMO", raising=False)
         _marca_demo(engine_api, True)
-        assert cliente_api.get("/api/v1/auth/demo").json() == {"disponible": False}
-        assert cliente_api.post("/api/v1/auth/demo").status_code == 404
+        assert cliente_api.get("/api/v1/auth/demo").json()["disponible"] is False
+        assert cliente_api.post("/api/v1/auth/demo", json=_registro()).status_code == 404
 
         monkeypatch.setenv("DEMO", "true")
         _marca_demo(engine_api, False)
-        assert cliente_api.get("/api/v1/auth/demo").json() == {"disponible": False}
-        r = cliente_api.post("/api/v1/auth/demo")
+        assert cliente_api.get("/api/v1/auth/demo").json()["disponible"] is False
+        r = cliente_api.post("/api/v1/auth/demo", json=_registro())
         assert r.status_code == 404
         assert r.json()["codigo"] == "DEMO_NO_DISPONIBLE"
         assert "set-cookie" not in r.headers
@@ -621,9 +662,14 @@ def test_probar_la_demo_entra_a_la_cuenta_demo_y_nada_mas(
     monkeypatch.setenv("DEMO", "true")
     try:
         _marca_demo(engine_api, True)
-        assert cliente_api.get("/api/v1/auth/demo").json() == {"disponible": True}
-        r = cliente_api.post("/api/v1/auth/demo")
+        disponible = cliente_api.get("/api/v1/auth/demo").json()
+        assert disponible["disponible"] is True and "Venezuela" in disponible["paises"]
+        # Sin registro no se entra.
+        sin_datos = cliente_api.post("/api/v1/auth/demo", json={})
+        assert sin_datos.status_code == 422 and "set-cookie" not in sin_datos.headers
+        r = cliente_api.post("/api/v1/auth/demo", json=_registro())
         assert r.status_code == 200, r.text
+        assert r.json()["ficha"]
         assert "zafiro_refresh=" in r.headers["set-cookie"]
         cabecera = {"Authorization": f"Bearer {r.json()['access_token']}"}
 
@@ -652,7 +698,7 @@ def test_probar_la_demo_nunca_entra_a_una_cuenta_que_no_es_demo(
         c.execute(text("UPDATE usuarios SET activo = FALSE WHERE es_demo"))
     try:
         _marca_demo(engine_api, True)
-        r = cliente_api.post("/api/v1/auth/demo")
+        r = cliente_api.post("/api/v1/auth/demo", json=_registro())
         assert r.status_code == 404, r.text
     finally:
         _marca_demo(engine_api, False)
@@ -666,14 +712,20 @@ def test_probar_la_demo_rechaza_otro_sitio_y_no_sirve_para_activar(
     monkeypatch.setenv("DEMO", "true")
     try:
         _marca_demo(engine_api, True)
-        ajeno = cliente_api.post("/api/v1/auth/demo", headers={"Origin": "https://otro.example"})
+        ajeno = cliente_api.post(
+            "/api/v1/auth/demo", json=_registro(), headers={"Origin": "https://otro.example"}
+        )
         assert ajeno.status_code == 422 and ajeno.json()["codigo"] == "ORIGEN_NO_PERMITIDO"
-        propio = cliente_api.post("/api/v1/auth/demo", headers={"Origin": "http://testserver"})
+        propio = cliente_api.post(
+            "/api/v1/auth/demo", json=_registro(), headers={"Origin": "http://testserver"}
+        )
         assert propio.status_code == 200, propio.text
 
         # Con User-Agent «activacion», el refresh no queda marcado como código de
         # activación, y la cuenta demo tampoco se activa por esa vía.
-        r = cliente_api.post("/api/v1/auth/demo", headers={"User-Agent": "activacion"})
+        r = cliente_api.post(
+            "/api/v1/auth/demo", json=_registro(), headers={"User-Agent": "activacion"}
+        )
         assert r.status_code == 200
         refresh = r.cookies.get("zafiro_refresh")
         email = cliente_api.get(
@@ -697,6 +749,180 @@ def test_probar_la_demo_rechaza_otro_sitio_y_no_sirve_para_activar(
             )
     finally:
         _marca_demo(engine_api, False)
+
+
+def test_el_registro_da_una_ficha_para_volver_y_la_administracion_controla_el_acceso(
+    cliente_api, engine_api, token, token_demo, monkeypatch
+):
+    monkeypatch.setenv("DEMO", "true")
+    admin = token
+    correo = f"luis-{uuid4().hex[:8]}@ejemplo.com"
+    try:
+        _marca_demo(engine_api, True)
+        datos = _registro(
+            correo=f"  {correo.upper()} ",
+            nombre='=HYPERLINK("http://x")',
+            origen="instagram",
+        )
+        r = cliente_api.post("/api/v1/auth/demo", json=datos)
+        assert r.status_code == 200, r.text
+        ficha = r.json()["ficha"]
+
+        # Vuelve con la ficha, sin formulario; una ficha inventada no entra.
+        otra = cliente_api.post("/api/v1/auth/demo", json={"ficha": ficha})
+        assert otra.status_code == 200 and otra.json()["ficha"] is None
+        falsa = cliente_api.post("/api/v1/auth/demo", json={"ficha": "inventada"})
+        assert falsa.status_code == 409 and falsa.json()["codigo"] == "FICHA_INVALIDA"
+
+        lista = cliente_api.get("/api/v1/interesados", headers=admin, params={"buscar": "luis"})
+        assert lista.status_code == 200, lista.text
+        (fila,) = [i for i in lista.json()["interesados"] if i["correo"] == correo]
+        assert fila["entradas"] == 2 and fila["whatsapp"] == "+584141234567"
+        assert fila["origen"] == "instagram" and fila["bloqueado"] is False
+        with engine_api.connect() as c:
+            guardadas = (
+                c.execute(
+                    text(
+                        "SELECT f.ficha_hash FROM captacion.fichas f JOIN captacion.prospectos p "
+                        "ON p.id = f.prospecto_id WHERE p.correo = :c"
+                    ),
+                    {"c": correo},
+                )
+                .scalars()
+                .all()
+            )
+        assert len(guardadas) == 1 and ficha not in guardadas[0]  # solo el hash
+
+        # Otro, con el mismo correo (no se verifica): no reescribe los datos de la
+        # persona ni le quita su ficha; solo le da acceso a su propio navegador.
+        intruso = cliente_api.post(
+            "/api/v1/auth/demo",
+            json=_registro(correo=correo, nombre="Otro Nombre", whatsapp="+56 9 1111 2222"),
+        )
+        assert intruso.status_code == 200 and intruso.json()["ficha"] not in (None, ficha)
+        assert cliente_api.post("/api/v1/auth/demo", json={"ficha": ficha}).status_code == 200
+        lista = cliente_api.get("/api/v1/interesados", headers=admin, params={"buscar": "luis"})
+        (fila,) = [i for i in lista.json()["interesados"] if i["correo"] == correo]
+        assert fila["nombre"] == '=HYPERLINK("http://x")' and fila["whatsapp"] == "+584141234567"
+        assert fila["entradas"] == 4
+
+        # El CSV no deja pasar fórmulas que escribió un visitante (tampoco en ancho
+        # completo) y el WhatsApp sale en dígitos, sin apóstrofo.
+        with engine_api.begin() as c:
+            c.execute(
+                text("UPDATE captacion.prospectos SET negocio = '＝1+1' WHERE correo = :c"),
+                {"c": correo},
+            )
+        csv_ = cliente_api.get("/api/v1/interesados/exportar.csv", headers=admin)
+        assert csv_.status_code == 200 and "'=HYPERLINK" in csv_.text
+        assert "'＝1+1" in csv_.text and ",584141234567," in csv_.text
+
+        # La cuenta demo (también admin) nunca ve a los interesados.
+        demo = token_demo
+        assert cliente_api.get("/api/v1/interesados", headers=demo).status_code == 403
+        assert cliente_api.get("/api/v1/interesados/exportar.csv", headers=demo).status_code == 403
+        assert (
+            cliente_api.put(
+                f"/api/v1/interesados/{fila['id']}", json={"bloqueado": False}, headers=demo
+            ).status_code
+            == 403
+        )
+
+        # Bloqueado: ni con la ficha, ni registrándose otra vez con el mismo correo, ni
+        # siguiendo en la sesión que tenía abierta.
+        abierta = cliente_api.post("/api/v1/auth/demo", json={"ficha": ficha})
+        cookie_abierta = abierta.cookies.get("zafiro_refresh")
+        # Antes de bloquear, esa sesión se renueva sin problema (y rota la cookie).
+        cliente_api.cookies.clear()
+        cliente_api.cookies.set("zafiro_refresh", cookie_abierta, path="/api/v1/auth")
+        antes = cliente_api.post("/api/v1/auth/refresh")
+        assert antes.status_code == 200, antes.text
+        cookie_abierta = antes.cookies.get("zafiro_refresh")
+        cliente_api.cookies.clear()
+        b = cliente_api.put(
+            f"/api/v1/interesados/{fila['id']}",
+            json={"bloqueado": True, "notas": "spam"},
+            headers=admin,
+        )
+        assert b.status_code == 200 and b.json()["bloqueado"] is True
+        cliente_api.cookies.clear()
+        cliente_api.cookies.set("zafiro_refresh", cookie_abierta, path="/api/v1/auth")
+        renovar = cliente_api.post("/api/v1/auth/refresh")
+        cliente_api.cookies.clear()
+        assert renovar.status_code == 401
+        assert cliente_api.post("/api/v1/auth/demo", json={"ficha": ficha}).status_code == 409
+        otra_vez = cliente_api.post("/api/v1/auth/demo", json=_registro(correo=correo))
+        assert otra_vez.status_code == 403
+        cliente_api.put(
+            f"/api/v1/interesados/{fila['id']}", json={"bloqueado": False}, headers=admin
+        )
+        assert (
+            cliente_api.post("/api/v1/auth/demo", json=_registro(correo=correo)).status_code == 200
+        )
+    finally:
+        _marca_demo(engine_api, False)
+        with engine_api.begin() as c:
+            c.execute(text("DELETE FROM captacion.prospectos WHERE correo LIKE '%@ejemplo.com'"))
+
+
+def test_el_registro_valida_frena_bots_y_bucles(cliente_api, engine_api, token_demo, monkeypatch):
+    monkeypatch.setenv("DEMO", "true")
+    try:
+        _marca_demo(engine_api, True)
+        for campo, malo in (
+            ("correo", "sin-arroba"),
+            ("whatsapp", "123"),
+            ("pais", "Narnia"),
+            ("tipo_negocio", "Cualquiera"),
+            ("acepta_contacto", False),
+        ):
+            r = cliente_api.post("/api/v1/auth/demo", json=_registro(**{campo: malo}))
+            assert r.status_code == 422 and r.json()["campo"] == campo, (campo, r.text)
+
+        # El campo trampa: no abre la demo ni guarda nada.
+        trampa = _registro(sitio_web="http://spam.example")
+        r = cliente_api.post("/api/v1/auth/demo", json=trampa)
+        assert r.status_code == 422 and "set-cookie" not in r.headers
+        with engine_api.connect() as c:
+            assert not c.execute(
+                text("SELECT 1 FROM captacion.prospectos WHERE correo = :c"),
+                {"c": trampa["correo"]},
+            ).scalar()
+
+        # Los inválidos y el campo trampa no gastan cupo: un bucle de basura no deja
+        # afuera a nadie. Uno de registros válidos desde la misma IP choca con el límite.
+        for _ in range(10):
+            assert cliente_api.post("/api/v1/auth/demo", json={}).status_code == 422
+        codigos = [
+            cliente_api.post(
+                "/api/v1/auth/demo", json=_registro(), headers={"X-Forwarded-For": "203.0.113.9"}
+            ).status_code
+            for _ in range(7)
+        ]
+        assert codigos[:5] == [200] * 5 and codigos[5:] == [429, 429]
+    finally:
+        _marca_demo(engine_api, False)
+        with engine_api.begin() as c:
+            c.execute(text("DELETE FROM captacion.prospectos WHERE correo LIKE '%@ejemplo.com'"))
+
+
+def test_interesados_pide_que_la_administracion_cambie_la_clave_inicial(
+    cliente_api, engine_api, token
+):
+    with engine_api.begin() as c:
+        c.execute(
+            text("UPDATE usuarios SET debe_cambiar_password = TRUE WHERE email = :e"),
+            {"e": ADMIN_PROVISIONAL_EMAIL},
+        )
+    try:
+        r = cliente_api.get("/api/v1/interesados", headers=token)
+        assert r.status_code == 403 and "contraseña inicial" in r.json()["mensaje"]
+    finally:
+        with engine_api.begin() as c:
+            c.execute(
+                text("UPDATE usuarios SET debe_cambiar_password = FALSE WHERE email = :e"),
+                {"e": ADMIN_PROVISIONAL_EMAIL},
+            )
 
 
 def test_la_auditoria_nunca_muestra_hashes_y_la_demo_no_importa(cliente_api, token_demo):

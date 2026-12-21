@@ -22,6 +22,7 @@ from app.api.v1 import (
     dashboard,
     finanzas,
     gastos,
+    interesados,
     inventario,
     pagos,
     productos,
@@ -34,6 +35,7 @@ from app.api.v1 import (
 router = APIRouter(prefix="/api/v1")
 for modulo in (
     auth,
+    interesados,
     dashboard,
     usuarios,
     clientes,

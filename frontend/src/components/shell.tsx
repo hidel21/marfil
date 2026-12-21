@@ -22,11 +22,14 @@ import {
   ShoppingCart,
   Sparkles,
   TrendingUp,
+  UserRoundSearch,
   Users,
   Wallet,
   X,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useCalidad, useDatosPago, useVerificacion } from "@/hooks/datos";
+import { api } from "@/lib/api";
 import { useSesion } from "@/hooks/sesion";
 import type { Rol } from "@/lib/tipos";
 import { Marca } from "./marca";
@@ -42,6 +45,8 @@ type Entrada = {
   icono: ReactNode;
   roles: Rol[];
   grupo: Grupo;
+  /** Solo la administración de verdad de la instalación demo: nunca la cuenta demo. */
+  soloDuenoDemo?: boolean;
 };
 
 const OPERADORES: Rol[] = ["admin", "vendedor"];
@@ -70,6 +75,7 @@ const NAVEGACION: Entrada[] = [
   { ruta: "/analisis", etiqueta: "Ventas y cobros", icono: <TrendingUp />, roles: ["admin"], grupo: "Cómo va" },
   { ruta: "/finanzas", etiqueta: "Ganancias", icono: <BarChart3 />, roles: ["admin"], grupo: "Cómo va" },
   { ruta: "/reportes", etiqueta: "Descargar reportes", icono: <FileText />, roles: ["admin"], grupo: "Cómo va" },
+  { ruta: "/interesados", etiqueta: "Interesados", icono: <UserRoundSearch />, roles: ["admin"], grupo: "Configuración", soloDuenoDemo: true },
   { ruta: "/ajustes", etiqueta: "Configuración", icono: <Settings />, roles: ["admin"], grupo: "Configuración" },
 ];
 
@@ -98,7 +104,16 @@ export function Shell({ children }: { children: ReactNode }) {
     "/ajustes": criticas.length,
     "/caja": Number(verificacion.data?.resumen.pendientes ?? 0),
   };
-  const entradas = NAVEGACION.filter((e) => yo && e.roles.includes(yo.rol));
+  // ¿Es esta la instalación demo? Solo ahí existe «Interesados».
+  const esInstalacionDemo = useQuery({
+    queryKey: ["demo-disponible"],
+    queryFn: () => api.publico.get<{ disponible: boolean }>("/auth/demo"),
+    enabled: yo?.rol === "admin" && !yo?.es_demo,
+    staleTime: 60 * 60 * 1000,
+  }).data?.disponible;
+  const entradas = NAVEGACION.filter(
+    (e) => yo && e.roles.includes(yo.rol) && (!e.soloDuenoDemo || (!yo.es_demo && esInstalacionDemo)),
+  );
   const movil = yo?.rol === "admin" ? MOVIL_ADMIN : MOVIL_EQUIPO;
   const accesosMoviles = movil
     .map((r) => entradas.find((e) => e.ruta === r))

@@ -214,7 +214,7 @@ const PREGUNTAS = [
   { p: "¿Tengo que instalar algo?", r: "No. Cuadra funciona en el navegador del celular, la tablet o la computadora. Si quieres, lo agregas a la pantalla de inicio como una app." },
   { p: "¿Necesito comprar una lectora de códigos?", r: "No. La cámara del celular o de la computadora lee códigos de barras y QR. Si ya tienes una lectora USB o Bluetooth, también funciona." },
   { p: "¿Mis productos no tienen código, sirve igual?", r: "Sí. Cuadra genera etiquetas con código de barras o QR para imprimir, o puedes buscar los productos por nombre." },
-  { p: "¿Cómo es la demo?", r: "Es un negocio ficticio con productos, ventas y clientes de ejemplo. Entras con un clic, sin registrarte. La comparten todos los visitantes, así que no cargues datos reales." },
+  { p: "¿Cómo es la demo?", r: "Es un negocio ficticio con productos, ventas y clientes de ejemplo. Dejas tu nombre, tu negocio y tu WhatsApp, y entras en 20 segundos, sin claves; la próxima vez entras directo desde el mismo navegador. La comparten todos los visitantes, así que no cargues datos reales." },
   { p: "¿En qué países funciona?", r: "Hoy está listo para Venezuela, con dólares, bolívares y USDT y la tasa del BCV del día. Estamos preparando Argentina, Perú, Colombia y Chile, con la moneda de cada país." },
   { p: "¿Emite facturas fiscales?", r: "Todavía no. Cuadra es tu control de inventario, ventas y cobranza, y convive con el sistema de facturación que ya usas." },
   { p: "¿Cuánto cuesta?", r: "Depende del tamaño de tu negocio. Escríbenos por Instagram o por correo y te armamos un plan, con la carga inicial de tus productos incluida si la necesitas." },
@@ -260,7 +260,7 @@ export function SitioCuadra() {
               </a>
             </div>
             <ul className="sitio-entrada mt-9 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/60 lg:justify-start" style={{ animationDelay: "480ms" }}>
-              {["Sin registrarte", "Sin comprar equipos", "Celular, tablet o PC"].map((t) => (
+              {["Gratis, sin claves", "Sin comprar equipos", "Celular, tablet o PC"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5">
                   <Check className="size-4 text-[#2dd4bf]" aria-hidden />
                   {t}
@@ -422,7 +422,7 @@ export function SitioCuadra() {
                 Pruébalo hoy. <span className="sitio-degradado-texto">Es gratis.</span>
               </h2>
               <p className="mx-auto mt-5 max-w-xl text-lg text-white/70">
-                Entra a la demo con un clic o escríbenos: te la mostramos y te ayudamos a cargar tus productos.
+                Entra a la demo o escríbenos: te la mostramos y te ayudamos a cargar tus productos.
               </p>
               <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <BotonDemo variante="claro">Probar la demo gratis</BotonDemo>

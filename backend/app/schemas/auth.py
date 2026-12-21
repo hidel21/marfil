@@ -36,6 +36,32 @@ class SesionSalida(Esquema):
 
 class DemoSalida(Esquema):
     disponible: bool
+    tipos_negocio: list[str] = []
+    paises: list[str] = []
+
+
+class DemoEntrada(BaseModel):
+    """Para entrar a la demo: la ficha de una visita anterior, o el registro.
+
+    `sitio_web` es una trampa para bots: el formulario lo esconde, una persona nunca lo
+    llena. Si llega con algo, se responde como si nada y no se abre la demo.
+    """
+
+    ficha: str | None = Field(default=None, max_length=100)
+    nombre: str | None = Field(default=None, max_length=200)
+    correo: str | None = Field(default=None, max_length=254)
+    whatsapp: str | None = Field(default=None, max_length=40)
+    negocio: str | None = Field(default=None, max_length=200)
+    tipo_negocio: str | None = Field(default=None, max_length=60)
+    pais: str | None = Field(default=None, max_length=40)
+    acepta_contacto: bool = False
+    origen: str | None = Field(default=None, max_length=200)
+    sitio_web: str | None = Field(default=None, max_length=200)
+
+
+class DemoSesionSalida(SesionSalida):
+    #: Con esto el navegador vuelve a entrar sin el formulario.
+    ficha: str | None = None
 
 
 class YoSalida(Esquema):

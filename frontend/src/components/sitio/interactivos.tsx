@@ -11,7 +11,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Loader2, Menu, X } from "lucide-react";
 import { api, FalloApi } from "@/lib/api";
-import { useSesion } from "@/hooks/sesion";
+import { CLAVE_FICHA_DEMO, useSesion } from "@/hooks/sesion";
+import { DialogoRegistro } from "@/components/sitio/registro-demo";
 import { Marca } from "@/components/marca";
 
 /** Las rutas a las que «Ver en la demo» puede llevar. Nada que venga de afuera. */
@@ -35,29 +36,52 @@ export function rutaDemoSegura(valor: string | null): RutaDemo {
 
 const CLAVE_SITIO = "cuadra.sitio";
 
-/** Entra a la cuenta demo y lleva a la pantalla pedida. */
+/**
+ * Entra a la demo y lleva a la pantalla pedida. Si este navegador ya se registró, entra
+ * con su ficha; si no (o la ficha ya no sirve), pide el registro.
+ */
 export function useEntrarDemo() {
   const { entrarDemo } = useSesion();
   const router = useRouter();
   const [entrando, setEntrando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pedirRegistro, setPedirRegistro] = useState(false);
 
   async function entrar(ir: RutaDemo = "/dashboard") {
-    setEntrando(true);
     setError(null);
+    let ficha: string | null = null;
     try {
-      await entrarDemo();
+      ficha = localStorage.getItem(CLAVE_FICHA_DEMO);
+    } catch {
+      /* Sin almacenamiento: se pide el registro. */
+    }
+    if (!ficha) {
+      setPedirRegistro(true);
+      return;
+    }
+    setEntrando(true);
+    try {
+      await entrarDemo({ ficha });
       router.push(ir);
     } catch (e) {
+      setEntrando(false);
+      if (e instanceof FalloApi && e.estado === 409) {
+        try {
+          localStorage.removeItem(CLAVE_FICHA_DEMO);
+        } catch {
+          /* nada que borrar */
+        }
+        setPedirRegistro(true);
+        return;
+      }
       setError(
         e instanceof FalloApi && e.estado === 404
           ? "La demo no está disponible en este momento. Escríbenos y te la mostramos."
           : "No pudimos abrir la demo. Prueba otra vez en unos segundos.",
       );
-      setEntrando(false);
     }
   }
-  return { entrar, entrando, error };
+  return { entrar, entrando, error, pedirRegistro, cerrarRegistro: () => setPedirRegistro(false) };
 }
 
 export function BotonDemo({
@@ -71,7 +95,7 @@ export function BotonDemo({
   variante?: "brillo" | "claro" | "contorno" | "enlace";
   className?: string;
 }) {
-  const { entrar, entrando, error } = useEntrarDemo();
+  const { entrar, entrando, error, pedirRegistro, cerrarRegistro } = useEntrarDemo();
   const estilos = {
     brillo: "sitio-boton-brillo rounded-2xl px-6 py-3.5 text-base font-semibold text-white",
     claro: "rounded-2xl bg-white px-6 py-3.5 text-base font-semibold text-[#16171d] shadow-lg hover:bg-white/90",
@@ -95,6 +119,7 @@ export function BotonDemo({
           {error}
         </span>
       )}
+      {pedirRegistro && <DialogoRegistro ir={ir} onCerrar={cerrarRegistro} />}
     </span>
   );
 }

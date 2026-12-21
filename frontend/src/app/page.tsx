@@ -10,7 +10,7 @@ import "./sitio.css";
 export const metadata: Metadata = {
   title: { absolute: "Cuadra · Inventario, ventas y cobranza desde tu celular" },
   description:
-    "Escanea tus productos con la cámara, vende al contado o a crédito, cobra lo que te deben y mira tus ganancias. Prueba la demo gratis, sin registrarte.",
+    "Escanea tus productos con la cámara, vende al contado o a crédito, cobra lo que te deben y mira tus ganancias. Prueba la demo gratis: deja tus datos y entra en 20 segundos.",
   openGraph: {
     title: "Cuadra · Con Cuadra, tu caja cuadra",
     description: "Inventario con escáner, ventas, cobranza y caja para tu negocio. Prueba la demo gratis.",

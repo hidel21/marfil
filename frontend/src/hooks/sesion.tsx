@@ -10,7 +10,10 @@ import {
   type ReactNode,
 } from "react";
 import { api, fijarToken, tokenActual } from "@/lib/api";
-import type { Sesion, Yo } from "@/lib/tipos";
+import type { RegistroDemo, Sesion, Yo } from "@/lib/tipos";
+
+/** La ficha que devuelve el registro: con ella este navegador vuelve sin el formulario. */
+export const CLAVE_FICHA_DEMO = "cuadra.ficha-demo";
 
 /**
  * Estado de la sesión.
@@ -24,8 +27,8 @@ type Contexto = {
   yo: Yo | null;
   cargando: boolean;
   entrar: (email: string, password: string) => Promise<Sesion>;
-  /** «Probar la demo» del sitio: entra a la cuenta demo sin contraseña. */
-  entrarDemo: () => Promise<Sesion>;
+  /** «Probar la demo» del sitio: con el registro, o con la ficha de una visita anterior. */
+  entrarDemo: (datos: RegistroDemo | { ficha: string }) => Promise<Sesion>;
   salir: () => Promise<void>;
 };
 
@@ -62,9 +65,14 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     return sesion;
   };
 
-  const entrarDemo = async () => {
-    const sesion = await api.publico.post<Sesion>("/auth/demo", {});
+  const entrarDemo = async (datos: RegistroDemo | { ficha: string }) => {
+    const sesion = await api.publico.post<Sesion & { ficha?: string | null }>("/auth/demo", datos);
     fijarToken(sesion.access_token);
+    try {
+      if (sesion.ficha) localStorage.setItem(CLAVE_FICHA_DEMO, sesion.ficha);
+    } catch {
+      /* Sin almacenamiento (modo privado estricto): entra igual; la próxima vez, formulario. */
+    }
     await qc.invalidateQueries({ queryKey: ["yo"] });
     return sesion;
   };

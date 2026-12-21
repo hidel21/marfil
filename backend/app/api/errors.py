@@ -75,6 +75,16 @@ class DemoNoDisponible(ErrorNegocio):
         super().__init__("DEMO_NO_DISPONIBLE", "La demo no está disponible en esta instalación.")
 
 
+class DemasiadosIntentos(ErrorNegocio):
+    estado_http = status.HTTP_429_TOO_MANY_REQUESTS
+
+    def __init__(self) -> None:
+        super().__init__(
+            "DEMASIADOS_INTENTOS",
+            "Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.",
+        )
+
+
 class NoEncontrado(ErrorNegocio):
     estado_http = status.HTTP_404_NOT_FOUND
 

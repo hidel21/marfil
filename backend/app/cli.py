@@ -197,7 +197,9 @@ def _correo_plausible(email: str) -> bool:
     )
 
 
-def _inicializar_admin() -> int:
+def _inicializar_admin(
+    *, password_hash: str | None = None, debe_cambiar_password: bool = True
+) -> int:
     """Activa una sola vez la cuenta sembrada, con el correo y la clave del entorno.
 
     La migración 0002 crea a la administradora con un correo provisional y la clave
@@ -210,6 +212,10 @@ def _inicializar_admin() -> int:
     rojo en vez de parecer sano con una cuenta en la que nadie puede entrar). Ya
     activada, las variables se ignoran: un reinicio nunca pisa una clave cambiada, y
     una variable vieja o mal escrita no impide arrancar.
+
+    `password_hash` lo usa el reinicio de la demo: activa la cuenta directamente con la
+    clave que ya tenía, en la misma transacción. Así la clave inicial no vuelve a servir
+    ni un instante.
     """
     from app.core.identidad import ADMIN_PROVISIONAL_EMAIL
 
@@ -256,11 +262,13 @@ def _inicializar_admin() -> int:
             print(f"No se pudo activar la administradora: ADMIN_EMAIL {email!r} no parece "
                   "un correo.", file=sys.stderr)
             return 1
-        try:
-            password_hash = hashear_password(password)
-        except ValueError as exc:
-            print(f"No se pudo activar la administradora: {exc}", file=sys.stderr)
-            return 1
+        if password_hash is None:
+            try:
+                password_hash = hashear_password(password)
+            except ValueError as exc:
+                print(f"No se pudo activar la administradora: {exc}", file=sys.stderr)
+                return 1
+            debe_cambiar_password = True
         ocupado = s.execute(
             text("SELECT 1 FROM usuarios WHERE email = :e AND id <> :i"),
             {"e": email, "i": cuenta.id},
@@ -273,9 +281,15 @@ def _inicializar_admin() -> int:
         s.execute(
             text(
                 "UPDATE usuarios SET email = :e, nombre = COALESCE(NULLIF(:n, ''), nombre), "
-                "password_hash = :h, debe_cambiar_password = TRUE WHERE id = :i"
+                "password_hash = :h, debe_cambiar_password = :d WHERE id = :i"
             ),
-            {"e": email, "n": nombre, "h": password_hash, "i": cuenta.id},
+            {
+                "e": email,
+                "n": nombre,
+                "h": password_hash,
+                "d": debe_cambiar_password,
+                "i": cuenta.id,
+            },
         )
         if nombre:
             # El vínculo con la socia es por `usuario_id`: cambiar el nombre no lo rompe.

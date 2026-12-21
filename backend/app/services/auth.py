@@ -151,6 +151,7 @@ def login_demo(
     *,
     ip: str | None = None,
     user_agent: str | None = None,
+    familia_id: uuid.UUID | None = None,
 ) -> Sesion:
     """Abre una sesión en la cuenta demo sin contraseña: el «Probar la demo» del sitio.
 
@@ -162,7 +163,9 @@ def login_demo(
     fila = cuenta_demo(sesion)
     if fila is None:
         raise DemoNoDisponible()
-    return _emitir(sesion, fila, ip=ip, user_agent=user_agent, dias=DIAS_SESION_DEMO)
+    return _emitir(
+        sesion, fila, familia_id=familia_id, ip=ip, user_agent=user_agent, dias=DIAS_SESION_DEMO
+    )
 
 
 #: Un token rotado hace menos que esto no dispara la alarma de reuso.
@@ -188,7 +191,7 @@ def refrescar(
     fila = sesion.execute(
         text(
             "SELECT t.id, t.usuario_id, t.familia_id, t.expira_at, t.revocado_at, "
-            "u.nombre, u.rol::text AS rol, u.activo, u.debe_cambiar_password, "
+            "u.nombre, u.rol::text AS rol, u.activo, u.debe_cambiar_password, u.es_demo, "
             # La gracia se mide con el reloj de la base, el mismo que puso revocado_at.
             "t.revocado_at > now() - make_interval(secs => :gracia) AS reciente, "
             # ¿El que la rotó fue este mismo navegador? Hay un sucesor vivo con el
@@ -233,6 +236,21 @@ def refrescar(
     if fila.expira_at < datetime.now(UTC) or not fila.activo:
         raise NoAutenticado("La sesión expiró. Vuelve a entrar.")
 
+    if fila.es_demo:
+        # La administración bloqueó a quien abrió esta sesión de la demo (Interesados).
+        from app.services.captacion import sesion_bloqueada
+
+        if sesion_bloqueada(sesion, fila.familia_id):
+            sesion.execute(
+                text(
+                    "UPDATE refresh_tokens SET revocado_at = now() "
+                    "WHERE familia_id = :f AND revocado_at IS NULL"
+                ),
+                {"f": str(fila.familia_id)},
+            )
+            sesion.commit()
+            raise NoAutenticado("Tu acceso a la demo se cerró.")
+
     # Rotacion: el token viejo queda revocado en el mismo movimiento.
     sesion.execute(
         text("UPDATE refresh_tokens SET revocado_at = now() WHERE id = :i"), {"i": fila.id}
@@ -244,7 +262,15 @@ def refrescar(
         rol = fila.rol
         debe_cambiar_password = fila.debe_cambiar_password
 
-    return _emitir(sesion, _U(), familia_id=fila.familia_id, ip=ip, user_agent=user_agent)
+    return _emitir(
+        sesion,
+        _U(),
+        familia_id=fila.familia_id,
+        ip=ip,
+        user_agent=user_agent,
+        # Una sesión de la demo sigue durando un día al renovarse, no lo de una cuenta real.
+        dias=DIAS_SESION_DEMO if fila.es_demo else None,
+    )
 
 
 def cerrar_sesion(sesion: Session, token: str | None) -> None:
