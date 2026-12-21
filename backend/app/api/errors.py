@@ -66,6 +66,15 @@ class SinPermiso(ErrorNegocio):
         super().__init__("SIN_PERMISO", mensaje)
 
 
+class DemoNoDisponible(ErrorNegocio):
+    """Esta instalación no es una demo abierta a visitas, o no tiene cuenta demo."""
+
+    estado_http = status.HTTP_404_NOT_FOUND
+
+    def __init__(self) -> None:
+        super().__init__("DEMO_NO_DISPONIBLE", "La demo no está disponible en esta instalación.")
+
+
 class NoEncontrado(ErrorNegocio):
     estado_http = status.HTTP_404_NOT_FOUND
 

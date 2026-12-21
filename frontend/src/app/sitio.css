@@ -1,0 +1,248 @@
+/*
+ * El sitio comercial de Cuadra (la página de inicio de la demo).
+ *
+ * Vive aparte de globals.css porque solo lo usa `/`: las pantallas del sistema no
+ * cargan estas animaciones. Toda animación se apaga con `prefers-reduced-motion`.
+ */
+
+.sitio {
+  --tinta: #0f1015;
+  --tinta-2: #16171d;
+  --violeta: #8b5cf6;
+  --turquesa: #2dd4bf;
+  background: var(--color-fondo);
+  overflow-x: clip;
+}
+
+.sitio-oscuro {
+  background:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(139 92 246 / 0.28), transparent 60%),
+    radial-gradient(50rem 28rem at -10% 30%, rgb(45 212 191 / 0.16), transparent 60%),
+    var(--tinta);
+  color: #fff;
+}
+
+/* Cuadrícula tenue detrás del héroe: el «cuadra» hecho fondo. */
+.sitio-cuadricula {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 30%, transparent 75%);
+}
+
+.sitio-degradado-texto {
+  background: linear-gradient(90deg, #a78bfa, #2dd4bf);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.sitio-boton-brillo {
+  background: linear-gradient(90deg, #7c5cf0, #5b4bb7 45%, #0f9f94);
+  background-size: 200% 100%;
+  transition: background-position 0.5s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 10px 30px -10px rgb(124 92 240 / 0.7);
+}
+.sitio-boton-brillo:hover {
+  background-position: 100% 0;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 36px -10px rgb(45 212 191 / 0.6);
+}
+
+/* ---------------------------------------------------------------- entrada */
+@keyframes sitio-subir {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sitio-entrada {
+  animation: sitio-subir 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Aparecer al hacer scroll: el componente <Revelar> pone .sitio-visible. */
+.sitio-revelar {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.sitio-revelar.sitio-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------------------------------------------------------------- teléfono */
+@keyframes sitio-flotar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+.sitio-flotar {
+  animation: sitio-flotar 6s ease-in-out infinite;
+}
+.sitio-flotar-lento {
+  animation: sitio-flotar 8s ease-in-out infinite;
+}
+
+@keyframes sitio-laser {
+  0%,
+  100% {
+    top: 12%;
+  }
+  50% {
+    top: 82%;
+  }
+}
+.sitio-laser {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  background: var(--turquesa);
+  box-shadow:
+    0 0 12px 2px rgb(45 212 191 / 0.8),
+    0 0 30px 6px rgb(45 212 191 / 0.35);
+  animation: sitio-laser 2.4s ease-in-out infinite;
+}
+
+/* Cada fila de la lista escaneada entra por turnos y el ciclo se repite. */
+@keyframes sitio-fila {
+  0%,
+  8% {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  14%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+.sitio-fila {
+  animation: sitio-fila 9s ease-in-out infinite;
+}
+
+@keyframes sitio-pulso {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.sitio-pulso::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  animation: sitio-pulso 2s ease-out infinite;
+}
+
+/* ---------------------------------------------------------------- cinta */
+@keyframes sitio-cinta {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.sitio-cinta {
+  display: flex;
+  width: max-content;
+  animation: sitio-cinta 38s linear infinite;
+}
+.sitio-cinta-contenedor:hover .sitio-cinta {
+  animation-play-state: paused;
+}
+
+/* ---------------------------------------------------------------- maquetas */
+@keyframes sitio-barra {
+  from {
+    transform: scaleY(0.05);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.sitio-barra {
+  transform-origin: bottom;
+  animation: sitio-barra 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes sitio-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.sitio-aparecer {
+  animation: sitio-aparecer 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes sitio-progreso {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.sitio-progreso {
+  transform-origin: left;
+  animation: sitio-progreso linear both;
+}
+
+@keyframes sitio-escribir {
+  from {
+    width: 0;
+  }
+}
+.sitio-escribir {
+  overflow: hidden;
+  white-space: nowrap;
+  animation: sitio-escribir 1.6s steps(28) both;
+}
+
+/* Preguntas frecuentes: el + gira al abrir. */
+.sitio-pregunta[open] .sitio-mas {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sitio *,
+  .sitio *::before,
+  .sitio *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .sitio-revelar {
+    opacity: 1;
+    transform: none;
+  }
+  .sitio-fila {
+    opacity: 1;
+  }
+}

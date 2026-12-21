@@ -34,6 +34,10 @@ class SesionSalida(Esquema):
     debe_cambiar_password: bool
 
 
+class DemoSalida(Esquema):
+    disponible: bool
+
+
 class YoSalida(Esquema):
     id: int
     nombre: str

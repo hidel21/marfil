@@ -485,3 +485,140 @@ def test_la_demo_no_toca_precios_tasas_ni_fusiona(cliente_api, token, token_demo
     ]
     for r in respuestas:
         assert r.status_code == 403, r.text
+
+
+# ------------------------------------------------- «Probar la demo» desde el sitio
+def _marca_demo(engine_api, poner: bool) -> None:
+    with engine_api.begin() as c:
+        if poner:
+            c.execute(
+                text(
+                    "INSERT INTO configuracion (clave, valor) VALUES ('modo_demo', 'true') "
+                    "ON CONFLICT (clave) DO UPDATE SET valor = 'true'"
+                )
+            )
+        else:
+            c.execute(text("DELETE FROM configuracion WHERE clave = 'modo_demo'"))
+
+
+def test_probar_la_demo_exige_las_dos_llaves(cliente_api, engine_api, token_demo, monkeypatch):
+    """Sin DEMO=true o sin la marca modo_demo, nadie entra sin clave."""
+    try:
+        monkeypatch.delenv("DEMO", raising=False)
+        _marca_demo(engine_api, True)
+        assert cliente_api.get("/api/v1/auth/demo").json() == {"disponible": False}
+        assert cliente_api.post("/api/v1/auth/demo").status_code == 404
+
+        monkeypatch.setenv("DEMO", "true")
+        _marca_demo(engine_api, False)
+        assert cliente_api.get("/api/v1/auth/demo").json() == {"disponible": False}
+        r = cliente_api.post("/api/v1/auth/demo")
+        assert r.status_code == 404
+        assert r.json()["codigo"] == "DEMO_NO_DISPONIBLE"
+        assert "set-cookie" not in r.headers
+    finally:
+        _marca_demo(engine_api, False)
+
+
+def test_probar_la_demo_entra_a_la_cuenta_demo_y_nada_mas(
+    cliente_api, engine_api, token_demo, monkeypatch
+):
+    monkeypatch.setenv("DEMO", "true")
+    try:
+        _marca_demo(engine_api, True)
+        assert cliente_api.get("/api/v1/auth/demo").json() == {"disponible": True}
+        r = cliente_api.post("/api/v1/auth/demo")
+        assert r.status_code == 200, r.text
+        assert "zafiro_refresh=" in r.headers["set-cookie"]
+        cabecera = {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+        yo = cliente_api.get("/api/v1/auth/yo", headers=cabecera).json()
+        assert yo["es_demo"] is True
+        # Lo delicado sigue cerrado para la cuenta demo.
+        assert (
+            cliente_api.post(
+                "/api/v1/auth/cambiar-password",
+                json={"password_actual": CLAVE, "password_nueva": "otra-clave-larga-123"},
+                headers=cabecera,
+            ).status_code
+            == 403
+        )
+    finally:
+        _marca_demo(engine_api, False)
+
+
+def test_probar_la_demo_nunca_entra_a_una_cuenta_que_no_es_demo(
+    cliente_api, engine_api, monkeypatch
+):
+    """Con DEMO_EMAIL apuntando a la administradora, igual no entra: no es `es_demo`."""
+    monkeypatch.setenv("DEMO", "true")
+    monkeypatch.setenv("DEMO_EMAIL", ADMIN_PROVISIONAL_EMAIL)
+    with engine_api.begin() as c:
+        c.execute(text("UPDATE usuarios SET activo = FALSE WHERE es_demo"))
+    try:
+        _marca_demo(engine_api, True)
+        r = cliente_api.post("/api/v1/auth/demo")
+        assert r.status_code == 404, r.text
+    finally:
+        _marca_demo(engine_api, False)
+        with engine_api.begin() as c:
+            c.execute(text("UPDATE usuarios SET activo = TRUE WHERE es_demo"))
+
+
+def test_probar_la_demo_rechaza_otro_sitio_y_no_sirve_para_activar(
+    cliente_api, engine_api, token_demo, monkeypatch
+):
+    monkeypatch.setenv("DEMO", "true")
+    try:
+        _marca_demo(engine_api, True)
+        ajeno = cliente_api.post("/api/v1/auth/demo", headers={"Origin": "https://otro.example"})
+        assert ajeno.status_code == 422 and ajeno.json()["codigo"] == "ORIGEN_NO_PERMITIDO"
+        propio = cliente_api.post("/api/v1/auth/demo", headers={"Origin": "http://testserver"})
+        assert propio.status_code == 200, propio.text
+
+        # Con User-Agent «activacion», el refresh no queda marcado como código de
+        # activación, y la cuenta demo tampoco se activa por esa vía.
+        r = cliente_api.post("/api/v1/auth/demo", headers={"User-Agent": "activacion"})
+        assert r.status_code == 200
+        refresh = r.cookies.get("zafiro_refresh")
+        email = cliente_api.get(
+            "/api/v1/auth/yo", headers={"Authorization": f"Bearer {r.json()['access_token']}"}
+        ).json()["email"]
+        canje = cliente_api.post(
+            "/api/v1/usuarios/activar",
+            json={"email": email, "codigo": refresh, "password_nueva": "una-clave-nueva-123"},
+        )
+        assert refresh
+        assert canje.status_code == 422, canje.text
+        with engine_api.connect() as c:
+            assert (
+                c.execute(
+                    text(
+                        "SELECT count(*) FROM refresh_tokens t JOIN usuarios u "
+                        "ON u.id = t.usuario_id WHERE u.es_demo AND t.user_agent = 'activacion'"
+                    )
+                ).scalar()
+                == 0
+            )
+    finally:
+        _marca_demo(engine_api, False)
+
+
+def test_la_auditoria_nunca_muestra_hashes_y_la_demo_no_importa(cliente_api, token_demo):
+    filas = cliente_api.get(
+        "/api/v1/auditoria/actividad", params={"tabla": "usuarios"}, headers=token_demo
+    ).json()
+    assert filas, "la alta de la cuenta demo deja auditoría de usuarios"
+    for f in filas:
+        for lado in (f["antes"], f["despues"]):
+            if isinstance(lado, dict) and "password_hash" in lado:
+                assert lado["password_hash"] == "[oculto]"
+
+    r = cliente_api.post(
+        "/api/v1/importaciones/excel",
+        headers=token_demo,
+        files={"archivo": ("x.xlsx", b"no-es-excel", "application/octet-stream")},
+    )
+    # En esta rama el importador ni se registra (404); si algún día se registra, la
+    # cuenta demo igual queda fuera (403).
+    assert r.status_code in (403, 404)

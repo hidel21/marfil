@@ -7,6 +7,7 @@ ese token: con la sesion comprometida, cerrarla toda es lo unico util.
 
 from __future__ import annotations
 
+import os
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -14,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api.errors import ErrorNegocio, NoAutenticado
+from app.api.errors import DemoNoDisponible, ErrorNegocio, NoAutenticado
 from app.config import obtener_settings
 from app.core.seguridad import (
     HASH_BLOQUEADO,
@@ -44,9 +45,15 @@ def _emitir(
     familia_id: uuid.UUID | None = None,
     ip: str | None = None,
     user_agent: str | None = None,
+    dias: int | None = None,
 ) -> Sesion:
     settings = obtener_settings()
     claro, hasheado = generar_refresh_token()
+    # `user_agent = 'activacion'` marca los códigos de activación (api/v1/usuarios.py).
+    # Lo escribe el cliente, así que nunca puede quedar igual a esa marca: si no, una
+    # sesión común serviría como código para fijar otra contraseña.
+    if user_agent and user_agent.strip().lower() == "activacion":
+        user_agent = f"cliente:{user_agent.strip()}"
     familia = familia_id or uuid.uuid4()
 
     sesion.execute(
@@ -58,7 +65,7 @@ def _emitir(
             "u": usuario.id,
             "h": hasheado,
             "f": str(familia),
-            "e": datetime.now(UTC) + timedelta(days=settings.refresh_token_dias),
+            "e": datetime.now(UTC) + timedelta(days=dias or settings.refresh_token_dias),
             "ip": ip,
             "ua": user_agent,
         },
@@ -115,6 +122,47 @@ def login(
         text("UPDATE usuarios SET ultimo_login_at = now() WHERE id = :i"), {"i": fila.id}
     )
     return _emitir(sesion, fila, ip=ip, user_agent=user_agent)
+
+
+#: La sesión de un visitante de la demo vive un día, no un mes: cada clic en «Probar la
+#: demo» deja una fila en `refresh_tokens`, y así la limpieza diaria las retira pronto.
+DIAS_SESION_DEMO = 1
+
+
+def cuenta_demo(sesion: Session):
+    """La cuenta a la que entra «Probar la demo», o None si no hay ninguna elegible.
+
+    Solo una cuenta `es_demo`, activa y ya habilitada. `DEMO_EMAIL` solo elige entre
+    ellas: nunca puede apuntar a una cuenta que no sea demo.
+    """
+    return sesion.execute(
+        text(
+            "SELECT id, nombre, email, password_hash, rol::text AS rol, activo, "
+            "debe_cambiar_password FROM usuarios "
+            "WHERE es_demo AND activo AND password_hash <> :bloqueado "
+            "ORDER BY (lower(email) = :e) DESC, id LIMIT 1"
+        ),
+        {"bloqueado": HASH_BLOQUEADO, "e": os.getenv("DEMO_EMAIL", "").strip().lower()},
+    ).one_or_none()
+
+
+def login_demo(
+    sesion: Session,
+    *,
+    ip: str | None = None,
+    user_agent: str | None = None,
+) -> Sesion:
+    """Abre una sesión en la cuenta demo sin contraseña: el «Probar la demo» del sitio.
+
+    Quien llama ya comprobó que la instalación es una demo (`demo.abierta_a_visitas`).
+    La cuenta demo no puede cambiar contraseñas, usuarios, datos de cobro ni importar
+    (`FueraDeDemo`). No se toca `ultimo_login_at`: cada clic dejaría en la auditoría
+    una copia entera de la fila del usuario.
+    """
+    fila = cuenta_demo(sesion)
+    if fila is None:
+        raise DemoNoDisponible()
+    return _emitir(sesion, fila, ip=ip, user_agent=user_agent, dias=DIAS_SESION_DEMO)
 
 
 #: Un token rotado hace menos que esto no dispara la alarma de reuso.

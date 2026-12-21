@@ -84,6 +84,21 @@ def _demo_activada() -> bool:
     return os.getenv("DEMO", "").strip().lower() in {"1", "true", "si", "sí", "yes"}
 
 
+def abierta_a_visitas(s) -> bool:
+    """¿Puede un visitante del sitio entrar a esta demo con un clic?
+
+    Pide las dos llaves de `reiniciar-demo`: `DEMO=true` en el entorno **y** la marca
+    `configuracion.modo_demo`, que solo pone `sembrar-demo`. Un negocio real no tiene la
+    marca, así que aunque alguien encendiera `DEMO` por error, su sistema no se abre.
+    """
+    if not _demo_activada():
+        return False
+    marca = s.execute(
+        text("SELECT valor FROM configuracion WHERE clave = :k"), {"k": CLAVE_MODO_DEMO}
+    ).scalar()
+    return marca is True
+
+
 def _configurar(s, clave: str, valor, descripcion: str | None = None) -> None:
     s.execute(
         text(

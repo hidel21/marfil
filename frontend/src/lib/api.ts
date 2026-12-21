@@ -170,6 +170,7 @@ export const api = {
     llamar<T>(ruta, { metodo: "POST", formulario, params }),
   descargar,
   publico: {
+    get: <T>(ruta: string) => llamar<T>(ruta, { metodo: "GET", sinAuth: true }),
     post: <T>(ruta: string, cuerpo?: unknown) =>
       llamar<T>(ruta, { metodo: "POST", cuerpo, sinAuth: true }),
   },

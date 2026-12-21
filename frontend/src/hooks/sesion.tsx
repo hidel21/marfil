@@ -24,6 +24,8 @@ type Contexto = {
   yo: Yo | null;
   cargando: boolean;
   entrar: (email: string, password: string) => Promise<Sesion>;
+  /** «Probar la demo» del sitio: entra a la cuenta demo sin contraseña. */
+  entrarDemo: () => Promise<Sesion>;
   salir: () => Promise<void>;
 };
 
@@ -60,6 +62,13 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     return sesion;
   };
 
+  const entrarDemo = async () => {
+    const sesion = await api.publico.post<Sesion>("/auth/demo", {});
+    fijarToken(sesion.access_token);
+    await qc.invalidateQueries({ queryKey: ["yo"] });
+    return sesion;
+  };
+
   const salir = async () => {
     try {
       await api.post("/auth/logout");
@@ -76,6 +85,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
         yo: consulta.data ?? null,
         cargando: !listoParaConsultar || consulta.isLoading,
         entrar,
+        entrarDemo,
         salir,
       }}
     >
