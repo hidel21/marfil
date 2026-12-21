@@ -188,7 +188,10 @@ def activar(datos: ActivacionEntrada, db: SesionDb, _: PuedeEscribir):
         text(
             "SELECT t.id, t.usuario_id, t.expira_at, t.revocado_at "
             "FROM refresh_tokens t JOIN usuarios u ON u.id = t.usuario_id "
-            "WHERE t.token_hash = :h AND u.email = :e AND t.user_agent = 'activacion'"
+            "WHERE t.token_hash = :h AND u.email = :e AND t.user_agent = 'activacion' "
+            # La cuenta demo nunca se activa ni cambia de clave por aquí: su clave la
+            # fija DEMO_PASSWORD en cada arranque.
+            "AND NOT u.es_demo"
         ),
         {"h": hashear_refresh_token(datos.codigo), "e": datos.email.strip().lower()},
     ).one_or_none()

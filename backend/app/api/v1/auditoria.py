@@ -149,4 +149,18 @@ def actividad(
         ),
         params,
     ).all()
-    return [dict(f._mapping) for f in filas]
+    return [_sin_secretos(dict(f._mapping)) for f in filas]
+
+
+#: Columnas que la auditoría guarda (copia la fila entera) pero que nunca se muestran:
+#: un hash de contraseña o de token no le sirve a nadie para revisar, y filtrado es
+#: material para atacar.
+SECRETOS = frozenset({"password_hash", "token_hash"})
+
+
+def _sin_secretos(fila: dict) -> dict:
+    for lado in ("antes", "despues"):
+        valor = fila.get(lado)
+        if isinstance(valor, dict) and SECRETOS & valor.keys():
+            fila[lado] = {k: ("[oculto]" if k in SECRETOS else v) for k, v in valor.items()}
+    return fila

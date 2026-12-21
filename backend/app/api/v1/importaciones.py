@@ -20,7 +20,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, File, Query, UploadFile
 from sqlalchemy import text
 
-from app.api.deps import PuedeEscribir, SesionDb, SoloAdmin
+from app.api.deps import FueraDeDemo, PuedeEscribir, SesionDb, SoloAdmin
 from app.api.errors import Conflicto, ErrorNegocio
 from app.etl import carga, cruce, libro, reporte
 
@@ -57,6 +57,7 @@ def importar_excel(
     db: SesionDb,
     actual: SoloAdmin,
     _: PuedeEscribir,
+    __: FueraDeDemo,
     archivo: Annotated[UploadFile, File()],
     modo: Literal["plan", "aplicar"] = Query(default="plan"),
     con_costos: bool = Query(default=True),
